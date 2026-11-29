@@ -1,7 +1,8 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import interpretarPedido from '@salesforce/apex/ContratoCriacaoIAController.interpretarPedido';
 import criarContrato from '@salesforce/apex/ContratoCriacaoIAController.criarContrato';
+import listarClientesDisponiveis from '@salesforce/apex/ContratoCriacaoIAController.listarClientesDisponiveis';
 
 export default class CriarContratoComIA extends LightningElement {
     descricao = '';
@@ -9,12 +10,25 @@ export default class CriarContratoComIA extends LightningElement {
     contratoIdCriado;
     isLoadingInterpretar = false;
     isLoadingCriar = false;
+    opcoesClientes = [];
 
     opcoesTipoContrato = [
         { label: 'Anual', value: 'Anual' },
         { label: 'Bienal', value: 'Bienal' },
         { label: 'Corporativo', value: 'Corporativo' }
     ];
+
+    @wire(listarClientesDisponiveis)
+    carregarClientes({ data, error }) {
+        if (data) {
+            this.opcoesClientes = data.map((conta) => ({
+                label: conta.Name,
+                value: conta.Id
+            }));
+        } else if (error) {
+            this.mostrarErro('Não foi possível carregar a lista de clientes.');
+        }
+    }
 
     get urlNovoContrato() {
         return '/lightning/r/Contrato_de_Servico__c/' + this.contratoIdCriado + '/view';
@@ -44,10 +58,6 @@ export default class CriarContratoComIA extends LightningElement {
             .finally(() => {
                 this.isLoadingInterpretar = false;
             });
-    }
-
-    handleClienteChange(event) {
-        this.sugestao = { ...this.sugestao, clienteId: event.detail.recordId };
     }
 
     handleCampoChange(event) {

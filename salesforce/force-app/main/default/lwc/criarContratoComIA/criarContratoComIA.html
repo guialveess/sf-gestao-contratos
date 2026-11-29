@@ -31,12 +31,14 @@
 
                     <p class="slds-text-heading_small slds-m-bottom_small">Confira e ajuste antes de confirmar:</p>
 
-                    <lightning-record-picker
+                    <lightning-combobox
                         label="Cliente"
-                        object-api-name="Account"
+                        placeholder="Selecione o cliente"
                         value={sugestao.clienteId}
-                        onchange={handleClienteChange}>
-                    </lightning-record-picker>
+                        options={opcoesClientes}
+                        onchange={handleCampoChange}
+                        data-campo="clienteId">
+                    </lightning-combobox>
                     <template lwc:if={mostrarAvisoClienteNaoEncontrado}>
                         <p class="slds-text-color_error slds-text-body_small">
                             A IA sugeriu o cliente "{sugestao.clienteNome}", mas não encontrou correspondência exata. Selecione manualmente.

@@ -22,6 +22,15 @@ public with sharing class ContratoCriacaoIAController {
         }
     }
 
+    @AuraEnabled(cacheable=true)
+    public static List<Account> listarClientesDisponiveis() {
+        try {
+            return ContratoCriacaoIAService.listarClientes();
+        } catch (Exception e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
+
     @AuraEnabled
     public static Id criarContrato(SugestaoContrato dados) {
         try {
