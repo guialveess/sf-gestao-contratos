@@ -1,6 +1,6 @@
 import { LightningElement, api } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import { getRecordNotifyChange } from 'lightning/uiRecordApi';
+import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
 import analisarContrato from '@salesforce/apex/ContratoAIAssistantController.analisarContrato';
 
 export default class ContratoAiAssistant extends LightningElement {
@@ -32,7 +32,7 @@ export default class ContratoAiAssistant extends LightningElement {
                 this.resultado = resposta;
                 // avisa a Lightning Data Service que o registro mudou,
                 // pra atualizar os campos na tela sem precisar de F5
-                getRecordNotifyChange([{ recordId: this.recordId }]);
+                notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
             })
             .catch((erro) => {
                 const mensagem = (erro && erro.body && erro.body.message)
