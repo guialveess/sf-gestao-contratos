@@ -40,7 +40,9 @@
 }
 
 .badge-ia {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
     font-size: 0.7rem;
     font-weight: 700;
     color: #ffffff;
@@ -48,4 +50,9 @@
     padding: 0.1rem 0.5rem;
     border-radius: 1rem;
     letter-spacing: 0.02em;
+}
+
+.badge-ia lightning-icon {
+    --slds-c-icon-color-foreground-default: #ffffff;
+    --sds-c-icon-color-foreground-default: #ffffff;
 }

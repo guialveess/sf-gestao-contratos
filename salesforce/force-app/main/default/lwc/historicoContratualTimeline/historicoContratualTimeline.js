@@ -8,7 +8,7 @@ const ICONE_POR_TIPO = {
     'Renovação': 'utility:refresh',
     'Cancelamento': 'utility:close',
     'Reajuste': 'utility:currency',
-    'Análise de IA': 'utility:einstein'
+    'Análise de IA': 'utility:bot'
 };
 
 const TIPO_IA = 'Análise de IA';

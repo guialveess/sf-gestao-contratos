@@ -27,7 +27,10 @@
                                 <div class="timeline-cabecalho">
                                     <span class="slds-text-heading_small">{item.tipo}</span>
                                     <template lwc:if={item.isIA}>
-                                        <span class="badge-ia">🤖 Gerado por IA</span>
+                                        <span class="badge-ia">
+                                            <lightning-icon icon-name="utility:bot" size="xx-small" variant="inverse"></lightning-icon>
+                                            Gerado por IA
+                                        </span>
                                     </template>
                                 </div>
                                 <p class="slds-text-body_regular slds-p-top_xx-small">{item.descricao}</p>
