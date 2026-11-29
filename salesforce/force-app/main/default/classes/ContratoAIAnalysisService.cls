@@ -28,7 +28,7 @@ public with sharing class ContratoAIAnalysisService {
             OpenRouterService.ResultadoChamada chamada = OpenRouterService.chamar(modelo, promptFinal);
             resultado = interpretarResposta(chamada.conteudo);
 
-            atualizarContrato(contrato.Id, resultado);
+            atualizarContrato(contrato, resultado);
             registrarLog(contrato.Id, config.Id, modelo, origem, 'Sucesso', chamada, null);
         } catch (Exception e) {
             registrarLog(contrato.Id, config.Id, modelo, origem, 'Falha', null, e.getMessage());
@@ -42,7 +42,8 @@ public with sharing class ContratoAIAnalysisService {
         return [
             SELECT Id, Name, Objeto_do_Contrato__c, Status__c, Valor_Mensal__c,
                    Data_de_Inicio__c, Data_de_Termino__c, Dias_para_Vencimento__c,
-                   Total_de_Aditivos__c, Valor_Acumulado__c, Cliente__r.Name
+                   Total_de_Aditivos__c, Valor_Acumulado__c, Cliente__r.Name,
+                   Risco_de_Nao_Renovacao__c
             FROM Contrato_de_Servico__c
             WHERE Id = :contratoId
             WITH SECURITY_ENFORCED
@@ -103,9 +104,9 @@ public with sharing class ContratoAIAnalysisService {
         return null;
     }
 
-    private static void atualizarContrato(Id contratoId, ResultadoAnalise resultado) {
+    private static void atualizarContrato(Contrato_de_Servico__c contratoAtual, ResultadoAnalise resultado) {
         Contrato_de_Servico__c atualizacao = new Contrato_de_Servico__c(
-            Id = contratoId,
+            Id = contratoAtual.Id,
             Data_Ultima_Analise_IA__c = System.now()
         );
         if (String.isNotBlank(resultado.risco)) {
@@ -115,6 +116,16 @@ public with sharing class ContratoAIAnalysisService {
             atualizacao.Recomendacao_da_IA__c = resultado.recomendacao;
         }
         update atualizacao;
+
+        insert new Historico_Contratual__c(
+            Contrato__c = contratoAtual.Id,
+            Tipo_de_Evento__c = 'Análise de IA',
+            Descricao_do_Evento__c = resultado.recomendacao,
+            Data_do_Evento__c = Datetime.now(),
+            Usuario_Responsavel__c = UserInfo.getUserId(),
+            Valor_Anterior__c = contratoAtual.Risco_de_Nao_Renovacao__c,
+            Valor_Novo__c = resultado.risco
+        );
     }
 
     private static void registrarLog(
