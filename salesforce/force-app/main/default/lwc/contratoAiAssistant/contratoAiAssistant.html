@@ -1,0 +1,39 @@
+<template>
+    <lightning-card title="Assistente de Renovação (IA)" icon-name="standard:bot">
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+
+            <template lwc:if={isLoading}>
+                <div class="slds-align_absolute-center slds-p-vertical_medium">
+                    <lightning-spinner alternative-text="Analisando com IA..." size="medium"></lightning-spinner>
+                </div>
+                <p class="slds-text-align_center slds-text-color_weak">Consultando a IA, aguarde alguns segundos...</p>
+            </template>
+
+            <template lwc:else>
+                <template lwc:if={resultado}>
+                    <div class={badgeClass}>
+                        Risco de Não-Renovação: {resultado.risco}
+                    </div>
+                    <p class="slds-p-top_small slds-text-body_regular">
+                        {resultado.recomendacao}
+                    </p>
+                </template>
+                <template lwc:else>
+                    <p class="slds-text-color_weak">
+                        Clique no botão abaixo para a IA analisar este contrato e sugerir a próxima ação.
+                    </p>
+                </template>
+
+                <div class="slds-p-top_medium">
+                    <lightning-button
+                        variant="brand"
+                        label="Analisar com IA"
+                        icon-name="utility:einstein"
+                        onclick={handleAnalisar}>
+                    </lightning-button>
+                </div>
+            </template>
+
+        </div>
+    </lightning-card>
+</template>
