@@ -1,0 +1,92 @@
+import { LightningElement } from 'lwc';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import interpretarPedido from '@salesforce/apex/ContratoCriacaoIAController.interpretarPedido';
+import criarContrato from '@salesforce/apex/ContratoCriacaoIAController.criarContrato';
+
+export default class CriarContratoComIA extends LightningElement {
+    descricao = '';
+    sugestao;
+    contratoIdCriado;
+    isLoadingInterpretar = false;
+    isLoadingCriar = false;
+
+    opcoesTipoContrato = [
+        { label: 'Anual', value: 'Anual' },
+        { label: 'Bienal', value: 'Bienal' },
+        { label: 'Corporativo', value: 'Corporativo' }
+    ];
+
+    get urlNovoContrato() {
+        return '/lightning/r/Contrato_de_Servico__c/' + this.contratoIdCriado + '/view';
+    }
+
+    get mostrarAvisoClienteNaoEncontrado() {
+        return this.sugestao && this.sugestao.clienteNome && !this.sugestao.clienteId;
+    }
+
+    handleDescricaoChange(event) {
+        this.descricao = event.target.value;
+    }
+
+    handleInterpretar() {
+        if (!this.descricao || !this.descricao.trim()) {
+            this.mostrarErro('Descreva o contrato antes de gerar a sugestão.');
+            return;
+        }
+        this.isLoadingInterpretar = true;
+        interpretarPedido({ descricao: this.descricao })
+            .then((resultado) => {
+                this.sugestao = { ...resultado };
+            })
+            .catch((erro) => {
+                this.mostrarErro(this.mensagemDeErro(erro));
+            })
+            .finally(() => {
+                this.isLoadingInterpretar = false;
+            });
+    }
+
+    handleClienteChange(event) {
+        this.sugestao = { ...this.sugestao, clienteId: event.detail.recordId };
+    }
+
+    handleCampoChange(event) {
+        const campo = event.target.dataset.campo;
+        const valor = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+        this.sugestao = { ...this.sugestao, [campo]: valor };
+    }
+
+    handleCriar() {
+        this.isLoadingCriar = true;
+        criarContrato({ dados: this.sugestao })
+            .then((novoId) => {
+                this.contratoIdCriado = novoId;
+            })
+            .catch((erro) => {
+                this.mostrarErro(this.mensagemDeErro(erro));
+            })
+            .finally(() => {
+                this.isLoadingCriar = false;
+            });
+    }
+
+    handleReiniciar() {
+        this.descricao = '';
+        this.sugestao = undefined;
+        this.contratoIdCriado = undefined;
+    }
+
+    mensagemDeErro(erro) {
+        return (erro && erro.body && erro.body.message) ? erro.body.message : 'Ocorreu um erro inesperado.';
+    }
+
+    mostrarErro(mensagem) {
+        this.dispatchEvent(
+            new ShowToastEvent({
+                title: 'Erro',
+                message: mensagem,
+                variant: 'error'
+            })
+        );
+    }
+}
