@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Prompt_Utilizado__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <externalId>false</externalId>
+    <label>Prompt Utilizado</label>
+    <referenceTo>Prompt_Configuration__c</referenceTo>
+    <relationshipLabel>Logs de Integração IA</relationshipLabel>
+    <relationshipName>Logs_de_Integracao_IA</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

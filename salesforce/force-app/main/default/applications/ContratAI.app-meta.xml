@@ -21,5 +21,7 @@
     <tabs>Reajuste__c</tabs>
     <tabs>Historico_Contratual__c</tabs>
     <tabs>Endereco__c</tabs>
+    <tabs>Prompt_Configuration__c</tabs>
+    <tabs>Log_Integracao_IA__c</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

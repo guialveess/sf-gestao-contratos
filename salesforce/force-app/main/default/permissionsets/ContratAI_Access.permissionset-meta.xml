@@ -6,6 +6,10 @@
     </applicationVisibilities>
     <label>Acesso ContratAI</label>
     <description>Libera o app ContratAI, as abas e o acesso completo aos objetos e campos do modulo de Gestao de Contratos e Renovacoes.</description>
+    <externalCredentialPrincipalAccesses>
+        <externalCredentialPrincipal>OpenRouter-OpenRouterPrincipal</externalCredentialPrincipal>
+        <enabled>true</enabled>
+    </externalCredentialPrincipalAccesses>
     <recordTypeVisibilities>
         <recordType>Contrato_de_Servico__c.Anual</recordType>
         <visible>true</visible>
@@ -44,6 +48,14 @@
     </tabSettings>
     <tabSettings>
         <tab>Endereco__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Prompt_Configuration__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Log_Integracao_IA__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <objectPermissions>
@@ -102,6 +114,24 @@
     </objectPermissions>
     <objectPermissions>
         <object>Endereco__c</object>
+        <allowCreate>true</allowCreate>
+        <allowDelete>true</allowDelete>
+        <allowEdit>true</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <viewAllRecords>true</viewAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>Prompt_Configuration__c</object>
+        <allowCreate>true</allowCreate>
+        <allowDelete>true</allowDelete>
+        <allowEdit>true</allowEdit>
+        <allowRead>true</allowRead>
+        <modifyAllRecords>false</modifyAllRecords>
+        <viewAllRecords>true</viewAllRecords>
+    </objectPermissions>
+    <objectPermissions>
+        <object>Log_Integracao_IA__c</object>
         <allowCreate>true</allowCreate>
         <allowDelete>true</allowDelete>
         <allowEdit>true</allowEdit>
@@ -392,6 +422,95 @@
     <fieldPermissions>
         <field>Reajuste__c.Valor_Reajustado__c</field>
         <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+
+    <!-- Campos de IA no Contrato de Servico -->
+    <fieldPermissions>
+        <field>Contrato_de_Servico__c.Risco_de_Nao_Renovacao__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Contrato_de_Servico__c.Recomendacao_da_IA__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Contrato_de_Servico__c.Data_Ultima_Analise_IA__c</field>
+        <editable>false</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+
+    <fieldPermissions>
+        <field>Prompt_Configuration__c.Prompt__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Prompt_Configuration__c.Modelo_IA__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Prompt_Configuration__c.Ativo__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Contrato__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Prompt_Utilizado__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Origem__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Modelo_IA__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Status__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Duracao_ms__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Tokens_Prompt__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Tokens_Resposta__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Tokens_Total__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Mensagem_de_Erro__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Log_Integracao_IA__c.Resposta_Bruta__c</field>
+        <editable>true</editable>
         <readable>true</readable>
     </fieldPermissions>
 </PermissionSet>
