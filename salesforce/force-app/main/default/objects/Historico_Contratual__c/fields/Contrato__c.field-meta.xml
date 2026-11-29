@@ -5,7 +5,7 @@
     <externalId>false</externalId>
     <label>Contrato</label>
     <referenceTo>Contrato_de_Servico__c</referenceTo>
-    <relationshipLabel>Contrato</relationshipLabel>
+    <relationshipLabel>Históricos Contratuais</relationshipLabel>
     <relationshipName>Historicos_Contratuais</relationshipName>
     <required>false</required>
     <type>Lookup</type>
