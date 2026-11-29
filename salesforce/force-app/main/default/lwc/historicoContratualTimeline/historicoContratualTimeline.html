@@ -1,0 +1,45 @@
+<template>
+    <lightning-card title="Histórico Contratual" icon-name="standard:timesheet_entry">
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+
+            <template lwc:if={carregando}>
+                <div class="slds-align_absolute-center slds-p-vertical_medium">
+                    <lightning-spinner alternative-text="Carregando histórico..." size="small"></lightning-spinner>
+                </div>
+            </template>
+
+            <template lwc:if={temErro}>
+                <p class="slds-text-color_error">Não foi possível carregar o histórico deste contrato.</p>
+            </template>
+
+            <template lwc:if={mostrarVazio}>
+                <p class="slds-text-color_weak">Nenhum evento registrado ainda para este contrato.</p>
+            </template>
+
+            <template lwc:if={temItens}>
+                <ul class="slds-list_vertical slds-p-top_x-small">
+                    <template for:each={itens} for:item="item">
+                        <li key={item.id} class={item.itemClass}>
+                            <div class={item.marcadorClass}>
+                                <lightning-icon icon-name={item.iconName} size="x-small" variant={item.iconVariant}></lightning-icon>
+                            </div>
+                            <div class="timeline-conteudo">
+                                <div class="timeline-cabecalho">
+                                    <span class="slds-text-heading_small">{item.tipo}</span>
+                                    <template lwc:if={item.isIA}>
+                                        <span class="badge-ia">🤖 Gerado por IA</span>
+                                    </template>
+                                </div>
+                                <p class="slds-text-body_regular slds-p-top_xx-small">{item.descricao}</p>
+                                <p class="slds-text-body_small slds-text-color_weak slds-p-top_xx-small">
+                                    {item.dataFormatada} · {item.usuarioNome}
+                                </p>
+                            </div>
+                        </li>
+                    </template>
+                </ul>
+            </template>
+
+        </div>
+    </lightning-card>
+</template>
