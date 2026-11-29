@@ -12,6 +12,10 @@
         <apexClass>ContratoCriacaoIAController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>HistoricoContratualController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <label>Acesso ContratAI - Assistente</label>
     <description>Perfil Assistente: acesso completo aos contratos e aos assistentes de IA (analise e criacao), mas SEM acesso a Prompt Configuration nem a Log de Integracao IA (reservados ao administrador).</description>
     <externalCredentialPrincipalAccesses>
