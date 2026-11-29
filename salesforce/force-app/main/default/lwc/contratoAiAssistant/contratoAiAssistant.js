@@ -1,6 +1,7 @@
 import { LightningElement, api } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
+import { RefreshEvent } from 'lightning/refresh';
 import analisarContrato from '@salesforce/apex/ContratoAIAssistantController.analisarContrato';
 
 export default class ContratoAiAssistant extends LightningElement {
@@ -30,9 +31,11 @@ export default class ContratoAiAssistant extends LightningElement {
         analisarContrato({ contratoId: this.recordId })
             .then((resposta) => {
                 this.resultado = resposta;
-                // avisa a Lightning Data Service que o registro mudou,
-                // pra atualizar os campos na tela sem precisar de F5
+                // avisa a Lightning Data Service que o registro mudou
                 notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
+                // forca a atualizacao dos componentes padrao da pagina
+                // (ex: o painel "Detalhes"), sem precisar de F5
+                this.dispatchEvent(new RefreshEvent());
             })
             .catch((erro) => {
                 const mensagem = (erro && erro.body && erro.body.message)
