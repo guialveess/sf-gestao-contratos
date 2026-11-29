@@ -72,7 +72,7 @@ export default class CriarContratoComIA extends LightningElement {
 
     handleCampoChange(event) {
         const campo = event.target.dataset.campo;
-        const valor = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+        const valor = (campo === 'renovacaoAutomatica') ? event.detail.checked : event.detail.value;
         this.sugestao = { ...this.sugestao, [campo]: valor };
     }
 
