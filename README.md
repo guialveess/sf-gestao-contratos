@@ -124,11 +124,6 @@ Depois disso, configure a Named Credential (passo anterior) e importe os dados d
 | `ContratoDeServicoTriggerHandlerTest` | Geração automática de Histórico Contratual em criação, mudança de status, valor, data e cancelamento |
 | `HistoricoContratualControllerTest` | Leitura ordenada do histórico de um contrato |
 
-## Equipe
-
-- **Guilherme Alves** ([@guialveess](https://github.com/guialveess))
-- **João Vitor Medeiros** ([@JvMedeiros7](https://github.com/JvMedeiros7))
-
 Residência em Software & IA — CESAR + Capgemini + Porto Digital, 2026.2.
 
 ## Documentação complementar
