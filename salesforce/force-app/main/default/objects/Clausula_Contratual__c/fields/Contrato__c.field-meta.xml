@@ -4,7 +4,7 @@
     <externalId>false</externalId>
     <label>Contrato</label>
     <referenceTo>Contrato_de_Servico__c</referenceTo>
-    <relationshipLabel>Contrato</relationshipLabel>
+    <relationshipLabel>Cláusulas Contratuais</relationshipLabel>
     <relationshipName>Clausulas_Contratuais</relationshipName>
     <reparentableMasterDetail>false</reparentableMasterDetail>
     <type>MasterDetail</type>
