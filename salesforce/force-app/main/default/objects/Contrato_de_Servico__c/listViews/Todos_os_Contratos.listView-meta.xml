@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Todos_os_Contratos</fullName>
+    <filterScope>Everything</filterScope>
+    <label>Todos os Contratos</label>
+    <columns>NAME</columns>
+    <columns>Objeto_do_Contrato__c</columns>
+    <columns>Cliente__c</columns>
+    <columns>Status__c</columns>
+    <columns>Valor_Mensal__c</columns>
+    <columns>Data_de_Termino__c</columns>
+    <columns>Dias_para_Vencimento__c</columns>
+    <columns>Risco_de_Nao_Renovacao__c</columns>
+    <columns>Responsavel_Comercial__c</columns>
+</ListView>
