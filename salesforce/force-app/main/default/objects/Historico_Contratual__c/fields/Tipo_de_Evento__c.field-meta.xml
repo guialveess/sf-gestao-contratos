@@ -39,6 +39,11 @@
                 <default>false</default>
                 <label>Reajuste</label>
             </value>
+            <value>
+                <fullName>Análise de IA</fullName>
+                <default>false</default>
+                <label>Análise de IA</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>
