@@ -65,14 +65,6 @@ public with sharing class ContratoDeServicoTriggerHandler {
             ));
         }
 
-        if (contrato.Risco_de_Nao_Renovacao__c != anterior.Risco_de_Nao_Renovacao__c) {
-            historicos.add(novoHistorico(
-                contrato.Id, 'Análise de IA',
-                'IA reclassificou o risco de não-renovação de "' + vazioParaTraco(anterior.Risco_de_Nao_Renovacao__c) + '" para "' + vazioParaTraco(contrato.Risco_de_Nao_Renovacao__c) + '".',
-                anterior.Risco_de_Nao_Renovacao__c, contrato.Risco_de_Nao_Renovacao__c
-            ));
-        }
-
         return historicos;
     }
 
@@ -94,10 +86,6 @@ public with sharing class ContratoDeServicoTriggerHandler {
 
     private static String formatarData(Date data) {
         return data == null ? '-' : data.format();
-    }
-
-    private static String vazioParaTraco(String valor) {
-        return String.isBlank(valor) ? '-' : valor;
     }
 
     private static void enfileirarAnalise(Id contratoId) {

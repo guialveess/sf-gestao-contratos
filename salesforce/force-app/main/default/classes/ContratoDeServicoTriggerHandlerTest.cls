@@ -131,7 +131,7 @@ public class ContratoDeServicoTriggerHandlerTest {
     }
 
     @isTest
-    static void mudancaDeRiscoDeIAGeraHistoricoDeAnaliseDeIA() {
+    static void mudancaDeRiscoViaUpdateDiretoNaoGeraHistoricoNoTrigger() {
         Contrato_de_Servico__c contrato = new Contrato_de_Servico__c(
             Objeto_do_Contrato__c = 'Licença de Teste',
             Status__c = 'Ativo'
@@ -143,13 +143,12 @@ public class ContratoDeServicoTriggerHandlerTest {
         update contrato;
         Test.stopTest();
 
-        List<Historico_Contratual__c> historicos = [
-            SELECT Valor_Anterior__c, Valor_Novo__c
+        Integer total = [
+            SELECT COUNT()
             FROM Historico_Contratual__c
             WHERE Contrato__c = :contrato.Id AND Tipo_de_Evento__c = 'Análise de IA'
         ];
-        System.assertEquals(1, historicos.size(), 'Deveria registrar a reclassificação de risco feita pela IA.');
-        System.assertEquals('Alto', historicos[0].Valor_Novo__c);
+        System.assertEquals(0, total, 'O trigger não deve mais gerar esse histórico; quem registra "Análise de IA" agora é o ContratoAIAnalysisService, sempre que a análise roda de verdade.');
     }
 
     @isTest
