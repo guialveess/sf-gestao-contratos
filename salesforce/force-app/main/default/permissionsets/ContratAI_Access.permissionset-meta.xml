@@ -4,6 +4,14 @@
         <application>ContratAI</application>
         <visible>true</visible>
     </applicationVisibilities>
+    <classAccesses>
+        <apexClass>ContratoAIAssistantController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>ContratoCriacaoIAController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <label>Acesso ContratAI</label>
     <description>Libera o app ContratAI, as abas e o acesso completo aos objetos e campos do modulo de Gestao de Contratos e Renovacoes.</description>
     <externalCredentialPrincipalAccesses>
