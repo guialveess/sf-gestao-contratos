@@ -23,8 +23,18 @@
                 </template>
 
                 <template lwc:elseif={sugestao}>
-                    <template lwc:if={sugestao.observacao}>
+                    <template lwc:if={mostrarAvisoObservacao}>
                         <div class="slds-notify slds-notify_alert slds-theme_warning slds-p-around_small slds-m-bottom_small">
+                            <lightning-button-icon
+                                icon-name="utility:close"
+                                variant="bare"
+                                size="small"
+                                alternative-text="Fechar aviso"
+                                title="Fechar aviso"
+                                class="slds-float_right"
+                                onclick={handleFecharAviso}>
+                            </lightning-button-icon>
+                            <strong>Aviso da IA no momento em que a sugestão foi gerada</strong> (edite os campos abaixo se já resolveu):<br/>
                             {sugestao.observacao}
                         </div>
                     </template>

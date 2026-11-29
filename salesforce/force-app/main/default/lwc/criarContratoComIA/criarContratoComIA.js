@@ -11,6 +11,7 @@ export default class CriarContratoComIA extends LightningElement {
     isLoadingInterpretar = false;
     isLoadingCriar = false;
     opcoesClientes = [];
+    avisoFechado = false;
 
     opcoesTipoContrato = [
         { label: 'Anual', value: 'Anual' },
@@ -38,6 +39,14 @@ export default class CriarContratoComIA extends LightningElement {
         return this.sugestao && this.sugestao.clienteNome && !this.sugestao.clienteId;
     }
 
+    get mostrarAvisoObservacao() {
+        return this.sugestao && this.sugestao.observacao && !this.avisoFechado;
+    }
+
+    handleFecharAviso() {
+        this.avisoFechado = true;
+    }
+
     handleDescricaoChange(event) {
         this.descricao = event.target.value;
     }
@@ -51,6 +60,7 @@ export default class CriarContratoComIA extends LightningElement {
         interpretarPedido({ descricao: this.descricao })
             .then((resultado) => {
                 this.sugestao = { ...resultado };
+                this.avisoFechado = false;
             })
             .catch((erro) => {
                 this.mostrarErro(this.mensagemDeErro(erro));
@@ -84,6 +94,7 @@ export default class CriarContratoComIA extends LightningElement {
         this.descricao = '';
         this.sugestao = undefined;
         this.contratoIdCriado = undefined;
+        this.avisoFechado = false;
     }
 
     mensagemDeErro(erro) {
