@@ -4,6 +4,16 @@ public with sharing class ContratoCriacaoIAService {
     private static final String MODELO_PADRAO = 'nvidia/nemotron-3.5-lightning:free';
     private static final Set<String> TIPOS_VALIDOS = new Set<String>{ 'Anual', 'Bienal', 'Corporativo' };
 
+    public static List<Account> listarClientes() {
+        return [
+            SELECT Id, Name
+            FROM Account
+            WITH SECURITY_ENFORCED
+            ORDER BY Name
+            LIMIT 200
+        ];
+    }
+
     public static ContratoCriacaoIAController.SugestaoContrato interpretar(String descricao) {
         if (String.isBlank(descricao)) {
             throw new AuraHandledException('Descreva o contrato que deseja criar.');
