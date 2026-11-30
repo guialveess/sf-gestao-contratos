@@ -17,3 +17,10 @@ npm-debug.log*
 # Transcricoes de reuniao contem e-mails de terceiros (colegas de turma) -
 # mantidas so localmente, nunca no repositorio publico
 docs/transcribe/
+
+# Pitch da entrega final - fica so local, nao vai pro repositorio publico
+docs/pitch-entrega-final/
+
+# Contem o token real do Rubrica Gateway (segredo) - nunca vai pro repositorio publico.
+# O valor real e configurado direto no org apos o deploy do restante deste diretorio.
+salesforce/force-app/main/default/customMetadata/Integracao_Config.Padrao.md-meta.xml
