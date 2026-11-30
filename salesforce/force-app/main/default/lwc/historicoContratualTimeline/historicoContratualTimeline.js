@@ -1,5 +1,8 @@
 import { LightningElement, api, wire } from 'lwc';
+import { refreshApex } from '@salesforce/apex';
+import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
 import listarHistoricos from '@salesforce/apex/HistoricoContratualController.listarHistoricos';
+import CONTRATO_ATUALIZADO_CHANNEL from '@salesforce/messageChannel/ContratoAtualizado__c';
 
 const ICONE_POR_TIPO = {
     'Criação': 'utility:add',
@@ -22,8 +25,16 @@ export default class HistoricoContratualTimeline extends LightningElement {
     carregando = true;
     temErro = false;
 
+    wiredResultadoHistoricos;
+    assinaturaMensagem;
+
+    @wire(MessageContext)
+    messageContext;
+
     @wire(listarHistoricos, { contratoId: '$recordId' })
-    carregarHistoricos({ data, error }) {
+    carregarHistoricos(resultado) {
+        this.wiredResultadoHistoricos = resultado;
+        const { data, error } = resultado;
         this.carregando = false;
         if (data) {
             this.temErro = false;
@@ -31,6 +42,25 @@ export default class HistoricoContratualTimeline extends LightningElement {
         } else if (error) {
             this.temErro = true;
             this.itens = [];
+        }
+    }
+
+    connectedCallback() {
+        this.assinaturaMensagem = subscribe(
+            this.messageContext,
+            CONTRATO_ATUALIZADO_CHANNEL,
+            (mensagem) => this.handleContratoAtualizado(mensagem)
+        );
+    }
+
+    disconnectedCallback() {
+        unsubscribe(this.assinaturaMensagem);
+        this.assinaturaMensagem = undefined;
+    }
+
+    handleContratoAtualizado(mensagem) {
+        if (mensagem && mensagem.recordId === this.recordId) {
+            refreshApex(this.wiredResultadoHistoricos);
         }
     }
 

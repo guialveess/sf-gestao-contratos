@@ -1,7 +1,9 @@
-import { LightningElement, api } from 'lwc';
+import { LightningElement, api, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
 import { RefreshEvent } from 'lightning/refresh';
+import { publish, MessageContext } from 'lightning/messageService';
+import CONTRATO_ATUALIZADO_CHANNEL from '@salesforce/messageChannel/ContratoAtualizado__c';
 import enviarParaAssinatura from '@salesforce/apex/RubricaIntegrationController.enviarParaAssinatura';
 
 export default class EnviarContratoAssinatura extends LightningElement {
@@ -9,6 +11,9 @@ export default class EnviarContratoAssinatura extends LightningElement {
 
     isLoading = false;
     resultado;
+
+    @wire(MessageContext)
+    messageContext;
 
     handleEnviar() {
         this.isLoading = true;
@@ -19,6 +24,7 @@ export default class EnviarContratoAssinatura extends LightningElement {
                 this.resultado = resposta;
                 notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
                 this.dispatchEvent(new RefreshEvent());
+                publish(this.messageContext, CONTRATO_ATUALIZADO_CHANNEL, { recordId: this.recordId });
             })
             .catch((erro) => {
                 const mensagem = (erro && erro.body && erro.body.message)
@@ -31,6 +37,9 @@ export default class EnviarContratoAssinatura extends LightningElement {
                         variant: 'error'
                     })
                 );
+                notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
+                this.dispatchEvent(new RefreshEvent());
+                publish(this.messageContext, CONTRATO_ATUALIZADO_CHANNEL, { recordId: this.recordId });
             })
             .finally(() => {
                 this.isLoading = false;
