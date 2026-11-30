@@ -43,7 +43,7 @@ public with sharing class ContratoCriacaoIAService {
         try {
             OpenRouterService.ResultadoChamada chamada = OpenRouterService.chamar(modelo, promptFinal);
             sugestao = interpretarResposta(chamada.conteudo, clientes);
-            registrarLog(config.Id, modelo, 'Sucesso', chamada, null);
+            sugestao.logId = registrarLog(config.Id, modelo, 'Sucesso', chamada, null);
         } catch (Exception e) {
             registrarLog(config.Id, modelo, 'Falha', null, e.getMessage());
             throw new AuraHandledException('Falha ao interpretar pedido com IA: ' + e.getMessage());
@@ -52,6 +52,10 @@ public with sharing class ContratoCriacaoIAService {
     }
 
     public static Id criar(ContratoCriacaoIAController.SugestaoContrato dados) {
+        if (String.isBlank(dados.objetoDoContrato)) {
+            throw new AuraHandledException('Informe o Objeto do Contrato antes de criar.');
+        }
+
         Contrato_de_Servico__c contrato = new Contrato_de_Servico__c(
             Objeto_do_Contrato__c = dados.objetoDoContrato,
             Valor_Mensal__c = dados.valorMensal,
@@ -75,6 +79,11 @@ public with sharing class ContratoCriacaoIAService {
         }
 
         insert contrato;
+
+        if (dados.logId != null) {
+            update new Log_Integracao_IA__c(Id = dados.logId, Contrato__c = contrato.Id);
+        }
+
         return contrato.Id;
     }
 
@@ -170,7 +179,7 @@ public with sharing class ContratoCriacaoIAService {
         return texto.substring(inicio, fim + 1);
     }
 
-    private static void registrarLog(
+    private static Id registrarLog(
         Id promptConfigId,
         String modelo,
         String status,
@@ -192,5 +201,6 @@ public with sharing class ContratoCriacaoIAService {
             log.Resposta_Bruta__c = chamada.conteudo;
         }
         insert log;
+        return log.Id;
     }
 }
