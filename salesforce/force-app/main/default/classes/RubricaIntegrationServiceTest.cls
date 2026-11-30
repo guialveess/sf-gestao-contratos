@@ -131,6 +131,34 @@ private class RubricaIntegrationServiceTest {
     }
 
     @isTest
+    static void enviarContratoJaAssinadoLancaExcecaoAmigavelENaoChamaApi() {
+        Account cliente = new Account(Name = 'Cliente Teste Ltda');
+        insert cliente;
+        Contact signatario = criarSignatario(cliente.Id);
+
+        Contrato_de_Servico__c contrato = new Contrato_de_Servico__c(
+            Objeto_do_Contrato__c = 'Licença de Teste',
+            Status__c = 'Ativo',
+            Cliente__c = cliente.Id,
+            Signatario__c = signatario.Id,
+            Status_Assinatura__c = 'Assinado'
+        );
+        insert contrato;
+
+        Boolean capturouExcecao = false;
+        Test.startTest();
+        try {
+            RubricaIntegrationController.enviarParaAssinatura(contrato.Id);
+        } catch (AuraHandledException e) {
+            capturouExcecao = true;
+        }
+        Test.stopTest();
+
+        System.assertEquals(true, capturouExcecao);
+        System.assertEquals(0, Limits.getCallouts(), 'Nenhuma chamada HTTP deveria ter sido feita para um contrato ja assinado.');
+    }
+
+    @isTest
     static void falhaNaApiMarcaStatusComoFalhaEGuardaOErro() {
         Account cliente = new Account(Name = 'Cliente Teste Ltda');
         insert cliente;
