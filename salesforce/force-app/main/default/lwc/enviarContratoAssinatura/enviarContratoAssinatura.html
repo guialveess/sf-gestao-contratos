@@ -1,0 +1,39 @@
+<template>
+    <lightning-card title="Assinatura Digital (Rubrica)" icon-name="standard:signature">
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+
+            <template lwc:if={isLoading}>
+                <div class="slds-align_absolute-center slds-p-vertical_medium">
+                    <lightning-spinner alternative-text="Enviando para assinatura..." size="medium"></lightning-spinner>
+                </div>
+                <p class="slds-text-align_center slds-text-color_weak">Gerando hash, assinando e salvando o PDF, aguarde...</p>
+            </template>
+
+            <template lwc:else>
+                <template lwc:if={resultado}>
+                    <div class="slds-notify slds-notify_alert slds-theme_success slds-p-around_small">
+                        {resultado.mensagem}
+                    </div>
+                    <p class="slds-p-top_small">
+                        <a href={resultado.linkVerificacao} target="_blank">Ver link de verificação</a>
+                    </p>
+                </template>
+                <template lwc:else>
+                    <p class="slds-text-color_weak">
+                        Clique no botão abaixo para assinar digitalmente este contrato e anexar o PDF assinado aos Arquivos do registro.
+                    </p>
+                </template>
+
+                <div class="slds-p-top_medium">
+                    <lightning-button
+                        variant="brand"
+                        label="Enviar para Assinatura"
+                        icon-name="utility:signature"
+                        onclick={handleEnviar}>
+                    </lightning-button>
+                </div>
+            </template>
+
+        </div>
+    </lightning-card>
+</template>
