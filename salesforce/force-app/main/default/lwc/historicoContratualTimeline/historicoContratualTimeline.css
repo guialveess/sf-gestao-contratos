@@ -13,6 +13,11 @@
     border-left: 3px solid #6b3fa0;
 }
 
+.timeline-item_integracao {
+    background: #eef5fb;
+    border-left: 3px solid #1b6ec2;
+}
+
 .timeline-marcador {
     flex: 0 0 auto;
     width: 1.75rem;
@@ -26,6 +31,10 @@
 
 .timeline-marcador_ia {
     background: #6b3fa0;
+}
+
+.timeline-marcador_integracao {
+    background: #1b6ec2;
 }
 
 .timeline-conteudo {
@@ -53,6 +62,24 @@
 }
 
 .badge-ia lightning-icon {
+    --slds-c-icon-color-foreground-default: #ffffff;
+    --sds-c-icon-color-foreground-default: #ffffff;
+}
+
+.badge-integracao {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: #1b6ec2;
+    padding: 0.1rem 0.5rem;
+    border-radius: 1rem;
+    letter-spacing: 0.02em;
+}
+
+.badge-integracao lightning-icon {
     --slds-c-icon-color-foreground-default: #ffffff;
     --sds-c-icon-color-foreground-default: #ffffff;
 }
