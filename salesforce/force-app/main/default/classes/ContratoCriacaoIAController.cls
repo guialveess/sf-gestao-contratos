@@ -1,6 +1,7 @@
 public with sharing class ContratoCriacaoIAController {
 
     public class SugestaoContrato {
+        @AuraEnabled public Id logId;
         @AuraEnabled public Id clienteId;
         @AuraEnabled public String clienteNome;
         @AuraEnabled public Boolean clienteEncontrado;
