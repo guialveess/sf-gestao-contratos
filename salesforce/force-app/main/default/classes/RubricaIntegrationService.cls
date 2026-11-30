@@ -15,7 +15,7 @@ public with sharing class RubricaIntegrationService {
             throw new RubricaIntegrationException('O contrato precisa ter um Cliente definido antes de enviar para assinatura.');
         }
 
-        Representante_Contratada__mdt representante = buscarRepresentanteContratada();
+        Representante_Contratada__mdt representante = buscarRepresentanteContratada(contrato.Representante_Contratada__c);
         String conteudoHtml = montarHtmlContrato(contrato, representante);
 
         Map<String, Object> payload = new Map<String, Object>{
@@ -64,7 +64,8 @@ public with sharing class RubricaIntegrationService {
             SELECT Id, Name, Objeto_do_Contrato__c, Status__c, Valor_Mensal__c,
                    Data_de_Inicio__c, Data_de_Termino__c, Renovacao_Automatica__c,
                    Cliente__c, Cliente__r.Name,
-                   Signatario__c, Signatario__r.Name, Signatario__r.Title, Signatario__r.Email
+                   Signatario__c, Signatario__r.Name, Signatario__r.Title, Signatario__r.Email,
+                   Representante_Contratada__c
             FROM Contrato_de_Servico__c
             WHERE Id = :contratoId
             WITH SECURITY_ENFORCED
@@ -72,15 +73,17 @@ public with sharing class RubricaIntegrationService {
         ];
     }
 
-    private static Representante_Contratada__mdt buscarRepresentanteContratada() {
+    private static Representante_Contratada__mdt buscarRepresentanteContratada(String developerName) {
+        String nome = String.isNotBlank(developerName) ? developerName : 'Padrao';
+
         List<Representante_Contratada__mdt> registros = [
             SELECT Nome__c, Cargo__c, Empresa__c, Email__c
             FROM Representante_Contratada__mdt
-            WHERE DeveloperName = 'Padrao'
+            WHERE DeveloperName = :nome
             LIMIT 1
         ];
         if (registros.isEmpty()) {
-            throw new RubricaIntegrationException('Configure o Custom Metadata "Representante_Contratada.Padrao" antes de enviar contratos para assinatura.');
+            throw new RubricaIntegrationException('Configure o Custom Metadata "Representante_Contratada.' + nome + '" antes de enviar este contrato para assinatura.');
         }
         return registros[0];
     }
