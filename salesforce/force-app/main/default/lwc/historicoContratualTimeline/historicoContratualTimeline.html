@@ -28,8 +28,14 @@
                                     <span class="slds-text-heading_small">{item.tipo}</span>
                                     <template lwc:if={item.isIA}>
                                         <span class="badge-ia">
-                                            <lightning-icon icon-name="utility:bot" size="xx-small" variant="inverse"></lightning-icon>
+                                            <lightning-icon icon-name="utility:einstein" size="xx-small" variant="inverse"></lightning-icon>
                                             Gerado por IA
+                                        </span>
+                                    </template>
+                                    <template lwc:if={item.isIntegracao}>
+                                        <span class="badge-integracao">
+                                            <lightning-icon icon-name="utility:link" size="xx-small" variant="inverse"></lightning-icon>
+                                            Integração
                                         </span>
                                     </template>
                                 </div>
