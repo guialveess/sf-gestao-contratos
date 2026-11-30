@@ -14,6 +14,7 @@
     <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
     <label>ContratAI</label>
     <navType>Standard</navType>
+    <tabs>standard-Dashboard</tabs>
     <tabs>Contrato_de_Servico__c</tabs>
     <tabs>Clausula_Contratual__c</tabs>
     <tabs>Aditivo__c</tabs>
