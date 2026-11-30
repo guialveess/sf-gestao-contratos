@@ -582,4 +582,9 @@
         <editable>true</editable>
         <readable>true</readable>
     </fieldPermissions>
+    <fieldPermissions>
+        <field>Integracao_Config__mdt.Rubrica_Gateway_Token__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
 </PermissionSet>
