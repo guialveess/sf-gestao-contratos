@@ -3,11 +3,13 @@ public with sharing class RubricaIntegrationService {
     public class RubricaIntegrationException extends Exception {}
 
     private static final String NAMED_CREDENTIAL = 'callout:Rubrica';
-    private static final String URL_BASE_VERIFICACAO = 'https://rubrica-gateway.97guilherme-alves.workers.dev/api/verificacoes';
 
     public static RubricaIntegrationController.ResultadoEnvio enviarParaAssinatura(Id contratoId) {
         Contrato_de_Servico__c contrato = buscarContrato(contratoId);
 
+        if (contrato.Status_Assinatura__c == 'Assinado') {
+            throw new RubricaIntegrationException('Este contrato já foi assinado. Para formalizar uma mudança nos termos, crie um Aditivo em vez de reenviar para assinatura.');
+        }
         if (contrato.Signatario__c == null) {
             throw new RubricaIntegrationException('Defina o Signatário do contrato antes de enviar para assinatura.');
         }
@@ -44,8 +46,12 @@ public with sharing class RubricaIntegrationService {
             Blob pdf = baixarPdf(solicitacaoId);
             anexarArquivo(contratoId, contrato.Name, pdf);
 
-            String urlVerificacao = URL_BASE_VERIFICACAO + '/' + solicitacaoId;
+            String urlVerificacao = buscarEndpointGateway() + '/api/verificacoes/' + solicitacaoId;
             atualizarContrato(contratoId, 'Assinado', solicitacaoId, urlVerificacao, null);
+            registrarHistoricoIntegracao(
+                contratoId,
+                'Contrato assinado digitalmente via Rubrica (solicitação ' + solicitacaoId + '). PDF assinado anexado aos Arquivos do registro.'
+            );
 
             RubricaIntegrationController.ResultadoEnvio resultado = new RubricaIntegrationController.ResultadoEnvio();
             resultado.sucesso = true;
@@ -55,8 +61,35 @@ public with sharing class RubricaIntegrationService {
 
         } catch (Exception e) {
             atualizarContrato(contratoId, 'Falha', null, null, e.getMessage());
+            registrarHistoricoIntegracao(
+                contratoId,
+                'Falha ao enviar o contrato para assinatura via Rubrica: ' + e.getMessage()
+            );
             throw new RubricaIntegrationException('Falha ao enviar o contrato para assinatura: ' + e.getMessage());
         }
+    }
+
+    private static void registrarHistoricoIntegracao(Id contratoId, String descricao) {
+        insert new Historico_Contratual__c(
+            Contrato__c = contratoId,
+            Tipo_de_Evento__c = 'Integração',
+            Descricao_do_Evento__c = descricao,
+            Data_do_Evento__c = Datetime.now(),
+            Usuario_Responsavel__c = UserInfo.getUserId()
+        );
+    }
+
+    private static String buscarEndpointGateway() {
+        List<NamedCredential> credenciais = [
+            SELECT Endpoint
+            FROM NamedCredential
+            WHERE DeveloperName = 'Rubrica'
+            LIMIT 1
+        ];
+        if (credenciais.isEmpty()) {
+            throw new RubricaIntegrationException('Named Credential "Rubrica" não encontrada.');
+        }
+        return credenciais[0].Endpoint;
     }
 
     private static Contrato_de_Servico__c buscarContrato(Id contratoId) {
@@ -65,7 +98,7 @@ public with sharing class RubricaIntegrationService {
                    Data_de_Inicio__c, Data_de_Termino__c, Renovacao_Automatica__c,
                    Cliente__c, Cliente__r.Name,
                    Signatario__c, Signatario__r.Name, Signatario__r.Title, Signatario__r.Email,
-                   Representante_Contratada__c
+                   Representante_Contratada__c, Status_Assinatura__c
             FROM Contrato_de_Servico__c
             WHERE Id = :contratoId
             WITH SECURITY_ENFORCED
