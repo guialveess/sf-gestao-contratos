@@ -3,7 +3,6 @@ public with sharing class RubricaIntegrationService {
     public class RubricaIntegrationException extends Exception {}
 
     private static final String NAMED_CREDENTIAL = 'callout:Rubrica';
-    private static final String URL_BASE_VERIFICACAO = 'https://rubrica-gateway.97guilherme-alves.workers.dev/api/verificacoes';
 
     public static RubricaIntegrationController.ResultadoEnvio enviarParaAssinatura(Id contratoId) {
         Contrato_de_Servico__c contrato = buscarContrato(contratoId);
@@ -44,7 +43,7 @@ public with sharing class RubricaIntegrationService {
             Blob pdf = baixarPdf(solicitacaoId);
             anexarArquivo(contratoId, contrato.Name, pdf);
 
-            String urlVerificacao = URL_BASE_VERIFICACAO + '/' + solicitacaoId;
+            String urlVerificacao = buscarEndpointGateway() + '/api/verificacoes/' + solicitacaoId;
             atualizarContrato(contratoId, 'Assinado', solicitacaoId, urlVerificacao, null);
 
             RubricaIntegrationController.ResultadoEnvio resultado = new RubricaIntegrationController.ResultadoEnvio();
@@ -57,6 +56,19 @@ public with sharing class RubricaIntegrationService {
             atualizarContrato(contratoId, 'Falha', null, null, e.getMessage());
             throw new RubricaIntegrationException('Falha ao enviar o contrato para assinatura: ' + e.getMessage());
         }
+    }
+
+    private static String buscarEndpointGateway() {
+        List<NamedCredential> credenciais = [
+            SELECT Endpoint
+            FROM NamedCredential
+            WHERE DeveloperName = 'Rubrica'
+            LIMIT 1
+        ];
+        if (credenciais.isEmpty()) {
+            throw new RubricaIntegrationException('Named Credential "Rubrica" não encontrada.');
+        }
+        return credenciais[0].Endpoint;
     }
 
     private static Contrato_de_Servico__c buscarContrato(Id contratoId) {
