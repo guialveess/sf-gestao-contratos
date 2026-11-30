@@ -219,6 +219,11 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
+        <field>Contrato_de_Servico__c.Representante_Contratada__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
         <field>Contrato_de_Servico__c.Status_Assinatura__c</field>
         <editable>true</editable>
         <readable>true</readable>

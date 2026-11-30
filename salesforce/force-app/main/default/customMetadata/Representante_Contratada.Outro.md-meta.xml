@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" fullName="Representante_Contratada.Outro">
+    <label>Outro</label>
+    <protected>false</protected>
+    <values>
+        <field>Nome__c</field>
+        <value xsi:type="xsd:string">Carlos Pereira</value>
+    </values>
+    <values>
+        <field>Cargo__c</field>
+        <value xsi:type="xsd:string">Gerente Regional</value>
+    </values>
+    <values>
+        <field>Empresa__c</field>
+        <value xsi:type="xsd:string">ContratAI Tecnologia Ltda</value>
+    </values>
+    <values>
+        <field>Email__c</field>
+        <value xsi:type="xsd:string">carlos@contratai.com</value>
+    </values>
+</CustomMetadata>

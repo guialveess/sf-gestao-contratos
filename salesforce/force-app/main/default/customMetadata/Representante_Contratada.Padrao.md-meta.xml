@@ -4,18 +4,18 @@
     <protected>false</protected>
     <values>
         <field>Nome__c</field>
-        <value xsi:type="xsd:string">Nome do Representante</value>
+        <value xsi:type="xsd:string">Guilherme Alves de Souza</value>
     </values>
     <values>
         <field>Cargo__c</field>
-        <value xsi:type="xsd:string">Representante Legal</value>
+        <value xsi:type="xsd:string">Diretor Executivo (CEO)</value>
     </values>
     <values>
         <field>Empresa__c</field>
-        <value xsi:type="xsd:string">Nome da Sua Empresa</value>
+        <value xsi:type="xsd:string">ContratAI Tecnologia Ltda</value>
     </values>
     <values>
         <field>Email__c</field>
-        <value xsi:type="xsd:string">contato@suaempresa.com</value>
+        <value xsi:type="xsd:string">gas6@cesar.school</value>
     </values>
 </CustomMetadata>
