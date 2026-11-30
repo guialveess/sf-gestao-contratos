@@ -3,7 +3,7 @@ public with sharing class RubricaIntegrationService {
     public class RubricaIntegrationException extends Exception {}
 
     private static final String NAMED_CREDENTIAL = 'callout:Rubrica';
-    private static final String URL_BASE_VERIFICACAO = 'https://rubrica-g0un.onrender.com/api/verificacoes';
+    private static final String URL_BASE_VERIFICACAO = 'https://rubrica-gateway.97guilherme-alves.workers.dev/api/verificacoes';
 
     public static RubricaIntegrationController.ResultadoEnvio enviarParaAssinatura(Id contratoId) {
         Contrato_de_Servico__c contrato = buscarContrato(contratoId);
@@ -121,11 +121,25 @@ public with sharing class RubricaIntegrationService {
         return String.join(html, '\n');
     }
 
+    private static String buscarTokenGateway() {
+        List<Integracao_Config__mdt> configs = [
+            SELECT Rubrica_Gateway_Token__c
+            FROM Integracao_Config__mdt
+            WHERE DeveloperName = 'Padrao'
+            LIMIT 1
+        ];
+        if (configs.isEmpty() || String.isBlank(configs[0].Rubrica_Gateway_Token__c)) {
+            throw new RubricaIntegrationException('Configure o Custom Metadata "Integracao_Config.Padrao" com o token do Rubrica Gateway.');
+        }
+        return configs[0].Rubrica_Gateway_Token__c;
+    }
+
     private static Map<String, Object> chamarApi(String metodo, String caminho, Object corpo) {
         HttpRequest req = new HttpRequest();
         req.setEndpoint(NAMED_CREDENTIAL + caminho);
         req.setMethod(metodo);
         req.setTimeout(60000);
+        req.setHeader('X-ContratAI-Token', buscarTokenGateway());
         if (corpo != null) {
             req.setHeader('Content-Type', 'application/json');
             req.setBody(JSON.serialize(corpo));
@@ -148,6 +162,7 @@ public with sharing class RubricaIntegrationService {
         req.setEndpoint(NAMED_CREDENTIAL + '/api/solicitacoes/' + solicitacaoId + '/pdf');
         req.setMethod('GET');
         req.setTimeout(60000);
+        req.setHeader('X-ContratAI-Token', buscarTokenGateway());
 
         Http http = new Http();
         HttpResponse res = http.send(req);
