@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningMessageChannel xmlns="http://soap.sforce.com/2006/04/metadata">
+    <isExposed>true</isExposed>
+    <masterLabel>Contrato Atualizado</masterLabel>
+    <description>Publicado quando uma acao do usuario altera dados do Contrato, para componentes customizados que nao reagem a RefreshEvent se atualizarem sozinhos.</description>
+    <lightningMessageFields>
+        <fieldName>recordId</fieldName>
+        <description>Id do Contrato de Servico que foi atualizado.</description>
+    </lightningMessageFields>
+</LightningMessageChannel>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Data_Termino_Apos_Inicio</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+    NOT(ISBLANK(Data_de_Inicio__c)),
+    NOT(ISBLANK(Data_de_Termino__c)),
+    Data_de_Termino__c &lt; Data_de_Inicio__c
+)</errorConditionFormula>
+    <errorDisplayField>Data_de_Termino__c</errorDisplayField>
+    <errorMessage>A Data de Término não pode ser anterior à Data de Início do contrato.</errorMessage>
+</ValidationRule>
