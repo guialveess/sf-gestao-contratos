@@ -83,6 +83,30 @@ private class RubricaIntegrationServiceTest {
     }
 
     @isTest
+    static void enviarComRepresentanteEspecificoUsaORepresentanteDoContrato() {
+        Account cliente = new Account(Name = 'Cliente Teste Ltda');
+        insert cliente;
+        Contact signatario = criarSignatario(cliente.Id);
+
+        Contrato_de_Servico__c contrato = new Contrato_de_Servico__c(
+            Objeto_do_Contrato__c = 'Licença de Teste',
+            Status__c = 'Ativo',
+            Cliente__c = cliente.Id,
+            Signatario__c = signatario.Id,
+            Representante_Contratada__c = 'Outro'
+        );
+        insert contrato;
+
+        Test.setMock(HttpCalloutMock.class, new MockRubricaComSucesso());
+
+        Test.startTest();
+        RubricaIntegrationController.ResultadoEnvio resultado = RubricaIntegrationController.enviarParaAssinatura(contrato.Id);
+        Test.stopTest();
+
+        System.assertEquals(true, resultado.sucesso);
+    }
+
+    @isTest
     static void enviarSemSignatarioLancaExcecaoAmigavel() {
         Account cliente = new Account(Name = 'Cliente Teste Ltda');
         insert cliente;
