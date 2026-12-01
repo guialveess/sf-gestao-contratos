@@ -31,7 +31,7 @@ Integração real com a [OpenRouter API](https://openrouter.ai/) (modelo usado: 
 
 Pra quem quiser testar o app na prática, sem precisar de acesso de administrador, deixamos um login pronto com o Permission Set "Assistente" (menor privilégio, descrito na linha acima):
 
-- **URL**: https://login.salesforce.com
+- **URL da org**: https://orgfarm-fe59a2912e-dev-ed.develop.my.salesforce.com
 - **Usuário**: `assistente2.contratai@sf-gestao-contratos.com`
 - **Senha**: `643!=tOnCRF{9Ii&ZRl~+87X`
 
