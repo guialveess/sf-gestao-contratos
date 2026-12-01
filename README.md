@@ -134,6 +134,7 @@ Residência em Software & IA — CESAR + Capgemini + Porto Digital, 2026.2.
 - Ademir Pedro da Silva Filho — apsf@cesar.school
 - Luiz Mario Moreira Dias de Oliveira — lmmdo@cesar.school
 - João Vitor de Medeiros Castro Ferreira — jvmcf@cesar.school
+- João Antonio Bezerra Ferreira de Medeiros — jabfm@cesar.school
 
 ## Documentação complementar
 
