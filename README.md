@@ -27,6 +27,16 @@ Integração real com a [OpenRouter API](https://openrouter.ai/) (modelo usado: 
 | **Histórico Contratual com rastro de IA** | Toda mudança relevante do contrato (status, valor, data de término) e toda análise de IA gera um registro de auditoria automático, com antes/depois. Eventos gerados pela IA aparecem destacados na timeline com o ícone de robô. | `ContratoDeServicoTriggerHandler.cls`, `lwc/historicoContratualTimeline` |
 | **Segurança por perfil (estilo IAM)** | Um Permission Set restrito ("Assistente") dá acesso completo aos contratos e às duas funcionalidades de IA acima, mas **nega explicitamente** leitura de `Prompt_Configuration__c` e `Log_Integracao_IA__c` e qualquer exclusão de registros — validado por teste automatizado, não só escondido na UI. | `ContratAI_Assistente.permissionset-meta.xml`, `ContratoAIAssistenteSecurityTest.cls` |
 
+### Conta de demonstração (acesso restrito)
+
+Pra quem quiser testar o app na prática, sem precisar de acesso de administrador, deixamos um login pronto com o Permission Set "Assistente" (menor privilégio, descrito na linha acima):
+
+- **URL**: https://login.salesforce.com
+- **Usuário**: `assistente2.contratai@sf-gestao-contratos.com`
+- **Senha**: `643!=tOnCRF{9Ii&ZRl~+87X`
+
+Essa conta consegue usar normalmente a criação/análise de contrato com IA e a assinatura digital, mas não tem acesso ao Setup, não vê `Prompt_Configuration__c`/`Log_Integracao_IA__c` e não consegue excluir nenhum registro — é intencional, pra servir também como demonstração viva do princípio de menor privilégio.
+
 ![Histórico Contratual com eventos de IA e de Integração](docs/assets/screenshots/historico-contratual-timeline.png)
 
 PDF do contrato gerado e assinado digitalmente de ponta a ponta (hash SHA-256 + assinatura RSA, via o serviço Rubrica + gateway Cloudflare Worker):
