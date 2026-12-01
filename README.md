@@ -25,6 +25,12 @@ Integração real com a [OpenRouter API](https://openrouter.ai/) (modelo usado: 
 | **Histórico Contratual com rastro de IA** | Toda mudança relevante do contrato (status, valor, data de término) e toda análise de IA gera um registro de auditoria automático, com antes/depois. Eventos gerados pela IA aparecem destacados na timeline com o ícone de robô. | `ContratoDeServicoTriggerHandler.cls`, `lwc/historicoContratualTimeline` |
 | **Segurança por perfil (estilo IAM)** | Um Permission Set restrito ("Assistente") dá acesso completo aos contratos e às duas funcionalidades de IA acima, mas **nega explicitamente** leitura de `Prompt_Configuration__c` e `Log_Integracao_IA__c` e qualquer exclusão de registros — validado por teste automatizado, não só escondido na UI. | `ContratAI_Assistente.permissionset-meta.xml`, `ContratoAIAssistenteSecurityTest.cls` |
 
+![Histórico Contratual com eventos de IA e de Integração](docs/assets/screenshots/historico-contratual-timeline.png)
+
+PDF do contrato gerado e assinado digitalmente de ponta a ponta (hash SHA-256 + assinatura RSA, via o serviço Rubrica + gateway Cloudflare Worker):
+
+![Contrato assinado digitalmente, gerado pelo serviço Rubrica](docs/assets/screenshots/contrato-assinado-pdf.png)
+
 Os prompts usados em produção ficam versionados **dentro da própria org**, no objeto `Prompt_Configuration__c` (não hardcoded no Apex), o que permite trocar/ajustar um prompt sem novo deploy e manter rastreabilidade de quem alterou o quê (Field History Tracking habilitado nesse objeto). O texto completo de cada prompt, a arquitetura da integração e os guard-rails de validação da resposta da IA estão documentados em [docs/08-integracao-ia-e-engenharia-de-prompt.md](docs/08-integracao-ia-e-engenharia-de-prompt.md).
 
 ## Como a IA foi usada para construir o projeto
