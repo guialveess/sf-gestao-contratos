@@ -3,6 +3,7 @@ public with sharing class ContratoCriacaoIAService {
     private static final String NOME_PROMPT = 'Criacao_Contrato_Assistida';
     private static final String MODELO_PADRAO = 'nvidia/nemotron-3.5-lightning:free';
     private static final Set<String> TIPOS_VALIDOS = new Set<String>{ 'Anual', 'Bienal', 'Corporativo' };
+    private static final Integer TAMANHO_MAXIMO_OBJETO_CONTRATO = 255;
 
     public static List<Account> listarClientes() {
         return [
@@ -57,7 +58,7 @@ public with sharing class ContratoCriacaoIAService {
         }
 
         Contrato_de_Servico__c contrato = new Contrato_de_Servico__c(
-            Objeto_do_Contrato__c = dados.objetoDoContrato,
+            Objeto_do_Contrato__c = truncarObjetoDoContrato(dados.objetoDoContrato),
             Valor_Mensal__c = dados.valorMensal,
             Status__c = 'Ativo',
             Renovacao_Automatica__c = dados.renovacaoAutomatica == true
@@ -87,6 +88,13 @@ public with sharing class ContratoCriacaoIAService {
         return contrato.Id;
     }
 
+    private static String truncarObjetoDoContrato(String texto) {
+        if (String.isBlank(texto) || texto.length() <= TAMANHO_MAXIMO_OBJETO_CONTRATO) {
+            return texto;
+        }
+        return texto.substring(0, TAMANHO_MAXIMO_OBJETO_CONTRATO - 1) + '…';
+    }
+
     private static String montarListaClientes(List<Account> clientes) {
         if (clientes.isEmpty()) {
             return '(nenhum cliente cadastrado ainda)';
@@ -107,7 +115,7 @@ public with sharing class ContratoCriacaoIAService {
         sugestao.clienteId = clienteId;
         sugestao.clienteNome = (String) parsed.get('cliente_nome');
         sugestao.clienteEncontrado = clienteId != null;
-        sugestao.objetoDoContrato = (String) parsed.get('objeto_do_contrato');
+        sugestao.objetoDoContrato = truncarObjetoDoContrato((String) parsed.get('objeto_do_contrato'));
         sugestao.valorMensal = paraDecimal(parsed.get('valor_mensal'));
         sugestao.tipoContrato = normalizarTipo((String) parsed.get('tipo_contrato'));
         sugestao.renovacaoAutomatica = parsed.get('renovacao_automatica') == true;

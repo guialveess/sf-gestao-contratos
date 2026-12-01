@@ -92,7 +92,7 @@ Regras:
   da lista, sem alterar nenhum caractere). Se não encontrar correspondência razoável, retorne null.
 - "cliente_nome": sempre preencha com o nome do cliente mencionado no pedido, mesmo que não
   tenha sido encontrado na lista. Se o pedido não mencionar nenhum cliente, retorne null.
-- "objeto_do_contrato": um resumo curto (poucas palavras) do que está sendo contratado.
+- "objeto_do_contrato": um resumo curto (poucas palavras) do que está sendo contratado. Limite estrito de 200 caracteres; nunca ultrapasse esse tamanho, mesmo que o pedido do usuário seja muito detalhado.
 - "valor_mensal": o valor mensal em reais, apenas o número, sem símbolo de moeda e sem
   separador de milhar. Se o pedido não especificar valor, retorne null (nunca invente um número).
 - "tipo_contrato": deve ser exatamente um destes três valores: "Anual", "Bienal" ou
@@ -129,6 +129,7 @@ Nenhuma das duas integrações confia cegamente na resposta do modelo:
 - `cliente_id` sugerido pela IA é sempre conferido contra a lista real de contas antes de ser usado — se a IA "alucinar" um Id, ele é descartado e o campo fica em branco para revisão humana.
 - `tipo_contrato` é normalizado contra os três valores válidos do picklist.
 - A criação do registro final sempre passa por uma tela de revisão humana antes do insert — a IA nunca grava um Contrato sozinha.
+- `objeto_do_contrato` é truncado em 255 caracteres (limite real do campo no Salesforce) antes de qualquer gravação, mesmo que o prompt já peça um resumo curto — assim um texto mais longo que o esperado nunca derruba o `insert` com erro de validação de campo.
 
 ## Rastreabilidade de alterações
 

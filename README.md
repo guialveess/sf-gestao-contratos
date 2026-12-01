@@ -126,6 +126,15 @@ Depois disso, configure a Named Credential (passo anterior) e importe os dados d
 
 Residência em Software & IA — CESAR + Capgemini + Porto Digital, 2026.2.
 
+## Equipe
+
+- Guilherme Alves de Souza — gas6@cesar.school
+- Luan Arruda Santos — las9@cesar.school
+- Hilton Resende Montes Neto — hrmn@cesar.school
+- Ademir Pedro da Silva Filho — apsf@cesar.school
+- Luiz Mario Moreira Dias de Oliveira — lmmdo@cesar.school
+- João Vitor de Medeiros Castro Ferreira — jvmcf@cesar.school
+
 ## Documentação complementar
 
 - [docs/01-tema-e-objetivo.md](docs/01-tema-e-objetivo.md) — tema e objetos do grupo

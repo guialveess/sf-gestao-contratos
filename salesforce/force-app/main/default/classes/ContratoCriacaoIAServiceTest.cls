@@ -85,6 +85,26 @@ private class ContratoCriacaoIAServiceTest {
     }
 
     @isTest
+    static void criarComObjetoDoContratoMuitoLongoTruncaEmVezDeFalhar() {
+        String textoLongo = '';
+        for (Integer i = 0; i < 40; i++) {
+            textoLongo += 'Descrição bem longa gerada pela IA. ';
+        }
+        System.assert(textoLongo.length() > 255, 'O texto de teste precisa ser maior que o limite do campo.');
+
+        ContratoCriacaoIAController.SugestaoContrato dados = new ContratoCriacaoIAController.SugestaoContrato();
+        dados.objetoDoContrato = textoLongo;
+
+        Test.startTest();
+        Id contratoId = ContratoCriacaoIAService.criar(dados);
+        Test.stopTest();
+
+        Contrato_de_Servico__c contrato = [SELECT Objeto_do_Contrato__c FROM Contrato_de_Servico__c WHERE Id = :contratoId];
+        System.assertEquals(255, contrato.Objeto_do_Contrato__c.length(), 'O valor gravado deve respeitar o limite de 255 caracteres do campo.');
+        System.assert(contrato.Objeto_do_Contrato__c.endsWith('…'), 'O valor truncado deve indicar visualmente que foi cortado.');
+    }
+
+    @isTest
     static void criarSemLogIdNaoQuebraEFuncionaNormalmente() {
         ContratoCriacaoIAController.SugestaoContrato dados = new ContratoCriacaoIAController.SugestaoContrato();
         dados.objetoDoContrato = 'Licença de Software';
