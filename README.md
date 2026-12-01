@@ -14,6 +14,8 @@ O **ContratAI** é um app Salesforce para controlar contratos de serviço, aditi
 
 ![Lista de Contratos](docs/assets/screenshots/lista-todos-os-contratos.png)
 
+![Dashboard ContratAI - Visão Geral](docs/assets/screenshots/dashboard-visao-geral.png)
+
 ## Onde a IA entra (MVP "AI-Powered")
 
 Integração real com a [OpenRouter API](https://openrouter.ai/) (modelo usado: `nvidia/nemotron-3.5-lightning:free`), chamada diretamente do Apex via Named Credential — sem chave de API em nenhum arquivo do repositório (ver [Configuração](#configuração-chaves-de-api-e-variáveis-de-ambiente)).
