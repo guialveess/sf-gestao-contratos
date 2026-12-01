@@ -59,7 +59,7 @@ public with sharing class ContratoCriacaoIAService {
 
         Contrato_de_Servico__c contrato = new Contrato_de_Servico__c(
             Objeto_do_Contrato__c = truncarObjetoDoContrato(dados.objetoDoContrato),
-            Valor_Mensal__c = dados.valorMensal,
+            Valor_Mensal__c = parseValorMonetario(dados.valorMensal),
             Status__c = 'Ativo',
             Renovacao_Automatica__c = dados.renovacaoAutomatica == true
         );
@@ -86,6 +86,26 @@ public with sharing class ContratoCriacaoIAService {
         }
 
         return contrato.Id;
+    }
+
+    private static Decimal parseValorMonetario(String texto) {
+        if (String.isBlank(texto)) {
+            return null;
+        }
+        String normalizado = texto.trim();
+        if (normalizado.contains(',') && normalizado.contains('.')) {
+            // Formato BR "5.000,00": ponto é separador de milhar, vírgula é decimal.
+            normalizado = normalizado.replace('.', '').replace(',', '.');
+        } else if (normalizado.contains(',')) {
+            // Formato BR sem milhar "5000,00": vírgula é decimal.
+            normalizado = normalizado.replace(',', '.');
+        }
+        // Caso contrário já está no formato padrão "5000.00" enviado pelo input.
+        try {
+            return Decimal.valueOf(normalizado);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static String truncarObjetoDoContrato(String texto) {
@@ -116,7 +136,8 @@ public with sharing class ContratoCriacaoIAService {
         sugestao.clienteNome = (String) parsed.get('cliente_nome');
         sugestao.clienteEncontrado = clienteId != null;
         sugestao.objetoDoContrato = truncarObjetoDoContrato((String) parsed.get('objeto_do_contrato'));
-        sugestao.valorMensal = paraDecimal(parsed.get('valor_mensal'));
+        Decimal valorSugerido = paraDecimal(parsed.get('valor_mensal'));
+        sugestao.valorMensal = valorSugerido == null ? null : String.valueOf(valorSugerido);
         sugestao.tipoContrato = normalizarTipo((String) parsed.get('tipo_contrato'));
         sugestao.renovacaoAutomatica = parsed.get('renovacao_automatica') == true;
         sugestao.dataDeInicio = (String) parsed.get('data_de_inicio');

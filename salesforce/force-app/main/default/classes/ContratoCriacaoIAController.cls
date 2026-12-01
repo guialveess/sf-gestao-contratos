@@ -6,7 +6,7 @@ public with sharing class ContratoCriacaoIAController {
         @AuraEnabled public String clienteNome;
         @AuraEnabled public Boolean clienteEncontrado;
         @AuraEnabled public String objetoDoContrato;
-        @AuraEnabled public Decimal valorMensal;
+        @AuraEnabled public String valorMensal;
         @AuraEnabled public String tipoContrato;
         @AuraEnabled public Boolean renovacaoAutomatica;
         @AuraEnabled public String dataDeInicio;

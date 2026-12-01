@@ -105,6 +105,34 @@ private class ContratoCriacaoIAServiceTest {
     }
 
     @isTest
+    static void criarComValorMensalFormatadoEmPtBrConvertCorretamente() {
+        ContratoCriacaoIAController.SugestaoContrato dados = new ContratoCriacaoIAController.SugestaoContrato();
+        dados.objetoDoContrato = 'Manutenção de TI';
+        dados.valorMensal = '5.000,00';
+
+        Test.startTest();
+        Id contratoId = ContratoCriacaoIAService.criar(dados);
+        Test.stopTest();
+
+        Contrato_de_Servico__c contrato = [SELECT Valor_Mensal__c FROM Contrato_de_Servico__c WHERE Id = :contratoId];
+        System.assertEquals(5000.00, contrato.Valor_Mensal__c, 'Valor no formato pt-BR (ponto como milhar, vírgula como decimal) deve ser convertido corretamente.');
+    }
+
+    @isTest
+    static void criarComValorMensalNoFormatoPadraoContinuaFuncionando() {
+        ContratoCriacaoIAController.SugestaoContrato dados = new ContratoCriacaoIAController.SugestaoContrato();
+        dados.objetoDoContrato = 'Licença de Software';
+        dados.valorMensal = '2500.50';
+
+        Test.startTest();
+        Id contratoId = ContratoCriacaoIAService.criar(dados);
+        Test.stopTest();
+
+        Contrato_de_Servico__c contrato = [SELECT Valor_Mensal__c FROM Contrato_de_Servico__c WHERE Id = :contratoId];
+        System.assertEquals(2500.50, contrato.Valor_Mensal__c, 'Valor já no formato padrão (ponto como decimal) deve continuar funcionando.');
+    }
+
+    @isTest
     static void criarSemLogIdNaoQuebraEFuncionaNormalmente() {
         ContratoCriacaoIAController.SugestaoContrato dados = new ContratoCriacaoIAController.SugestaoContrato();
         dados.objetoDoContrato = 'Licença de Software';
