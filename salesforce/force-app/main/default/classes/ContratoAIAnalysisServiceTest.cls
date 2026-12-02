@@ -139,4 +139,24 @@ private class ContratoAIAnalysisServiceTest {
         System.assertEquals(1, logs.size());
         System.assertEquals('Falha', logs[0].Status__c);
     }
+
+    @isTest
+    static void controllerReturnsTheAnalysisAndExposesFailureMessages() {
+        Contrato_de_Servico__c contrato = new Contrato_de_Servico__c(Objeto_do_Contrato__c = 'Licença de Teste', Status__c = 'Ativo');
+        insert contrato;
+
+        Test.setMock(HttpCalloutMock.class, new MockRespostaIASucesso());
+        Test.startTest();
+        ContratoAIAnalysisService.ResultadoAnalise resultado = ContratoAIAssistantController.analisarContrato(contrato.Id);
+        Test.stopTest();
+        System.assertEquals('Alto', resultado.risco);
+
+        Test.setMock(HttpCalloutMock.class, new MockRespostaIAFalha());
+        try {
+            ContratoAIAssistantController.analisarContrato(contrato.Id);
+            System.assert(false, 'A falha na IA deveria ser propagada para o LWC.');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().startsWith('Falha ao analisar contrato com IA'), e.getMessage());
+        }
+    }
 }

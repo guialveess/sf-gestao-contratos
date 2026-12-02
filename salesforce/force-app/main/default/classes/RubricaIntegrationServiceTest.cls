@@ -124,6 +124,7 @@ private class RubricaIntegrationServiceTest {
             RubricaIntegrationController.enviarParaAssinatura(contrato.Id);
         } catch (AuraHandledException e) {
             capturouExcecao = true;
+            System.assertEquals('Defina o Signatário do contrato antes de enviar para assinatura.', e.getMessage());
         }
         Test.stopTest();
 
@@ -174,16 +175,19 @@ private class RubricaIntegrationServiceTest {
 
         Test.setMock(HttpCalloutMock.class, new MockRubricaComFalha());
 
-        Boolean capturouExcecao = false;
         Test.startTest();
-        try {
-            RubricaIntegrationController.enviarParaAssinatura(contrato.Id);
-        } catch (AuraHandledException e) {
-            capturouExcecao = true;
-        }
+        RubricaIntegrationController.ResultadoEnvio resultado = RubricaIntegrationController.enviarParaAssinatura(contrato.Id);
         Test.stopTest();
 
-        System.assertEquals(true, capturouExcecao);
+        System.assertEquals(false, resultado.sucesso, 'Falha na API deve ser devolvida como resultado, sem exceção, para não desfazer o registro da falha.');
+        System.assert(resultado.mensagem.contains('erro simulado'));
+
+        Integer historicosDeFalha = [
+            SELECT COUNT()
+            FROM Historico_Contratual__c
+            WHERE Contrato__c = :contrato.Id AND Tipo_de_Evento__c = 'Integração'
+        ];
+        System.assertEquals(1, historicosDeFalha, 'A falha deve ficar registrada no Histórico Contratual.');
 
         Contrato_de_Servico__c atualizado = [
             SELECT Status_Assinatura__c, Erro_Assinatura__c

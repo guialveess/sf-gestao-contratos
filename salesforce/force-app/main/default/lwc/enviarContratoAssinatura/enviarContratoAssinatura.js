@@ -21,28 +21,37 @@ export default class EnviarContratoAssinatura extends LightningElement {
 
         enviarParaAssinatura({ contratoId: this.recordId })
             .then((resposta) => {
-                this.resultado = resposta;
-                notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-                this.dispatchEvent(new RefreshEvent());
-                publish(this.messageContext, CONTRATO_ATUALIZADO_CHANNEL, { recordId: this.recordId });
+                if (resposta.sucesso) {
+                    this.resultado = resposta;
+                } else {
+                    this.showError(resposta.mensagem);
+                }
             })
             .catch((erro) => {
                 const mensagem = (erro && erro.body && erro.body.message)
                     ? erro.body.message
                     : 'Falha ao enviar o contrato para assinatura.';
-                this.dispatchEvent(
-                    new ShowToastEvent({
-                        title: 'Erro',
-                        message: mensagem,
-                        variant: 'error'
-                    })
-                );
-                notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-                this.dispatchEvent(new RefreshEvent());
-                publish(this.messageContext, CONTRATO_ATUALIZADO_CHANNEL, { recordId: this.recordId });
+                this.showError(mensagem);
             })
             .finally(() => {
                 this.isLoading = false;
+                this.notifyContractUpdated();
             });
+    }
+
+    showError(message) {
+        this.dispatchEvent(
+            new ShowToastEvent({
+                title: 'Erro',
+                message,
+                variant: 'error'
+            })
+        );
+    }
+
+    notifyContractUpdated() {
+        notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
+        this.dispatchEvent(new RefreshEvent());
+        publish(this.messageContext, CONTRATO_ATUALIZADO_CHANNEL, { recordId: this.recordId });
     }
 }

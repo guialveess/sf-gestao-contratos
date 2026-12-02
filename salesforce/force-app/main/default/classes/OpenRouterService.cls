@@ -65,6 +65,15 @@ public with sharing class OpenRouterService {
         return resultado;
     }
 
+    public static String extractJsonObject(String text) {
+        Integer start = text == null ? -1 : text.indexOf('{');
+        Integer finish = text == null ? -1 : text.lastIndexOf('}');
+        if (start == -1 || finish < start) {
+            throw new OpenRouterException('Resposta da IA não contém um JSON válido.');
+        }
+        return text.substring(start, finish + 1);
+    }
+
     private static Integer extrairInteiro(Object valor) {
         if (valor == null) {
             return null;

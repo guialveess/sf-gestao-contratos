@@ -75,7 +75,7 @@ private class ContratoCriacaoIAServiceTest {
         Test.startTest();
         try {
             ContratoCriacaoIAService.criar(dados);
-        } catch (AuraHandledException e) {
+        } catch (ContratoCriacaoIAService.ContractCreationException e) {
             capturouExcecao = true;
         }
         Test.stopTest();
@@ -171,6 +171,8 @@ private class ContratoCriacaoIAServiceTest {
             ContratoCriacaoIAController.interpretarPedido('');
         } catch (AuraHandledException e) {
             capturouExcecao = true;
+            System.assertEquals('Descreva o contrato que deseja criar.', e.getMessage(),
+                'A mensagem amigável deve chegar ao LWC em vez de "Script-thrown exception".');
         }
         Test.stopTest();
 

@@ -1,9 +1,12 @@
 public with sharing class ContratoCriacaoIAService {
 
+    public class ContractCreationException extends Exception {}
+
     private static final String NOME_PROMPT = 'Criacao_Contrato_Assistida';
     private static final String MODELO_PADRAO = 'nvidia/nemotron-3.5-lightning:free';
     private static final Set<String> TIPOS_VALIDOS = new Set<String>{ 'Anual', 'Bienal', 'Corporativo' };
     private static final Integer TAMANHO_MAXIMO_OBJETO_CONTRATO = 255;
+    private static final String STATUS_ACTIVE = 'Ativo';
 
     public static List<Account> listarClientes() {
         return [
@@ -17,20 +20,13 @@ public with sharing class ContratoCriacaoIAService {
 
     public static ContratoCriacaoIAController.SugestaoContrato interpretar(String descricao) {
         if (String.isBlank(descricao)) {
-            throw new AuraHandledException('Descreva o contrato que deseja criar.');
+            throw new ContractCreationException('Descreva o contrato que deseja criar.');
         }
 
-        List<Account> clientes = [
-            SELECT Id, Name
-            FROM Account
-            WITH SECURITY_ENFORCED
-            ORDER BY Name
-            LIMIT 200
-        ];
-
+        List<Account> clientes = listarClientes();
         Prompt_Configuration__c config = PromptConfigurationSelector.buscarPorNome(NOME_PROMPT);
         if (config == null) {
-            throw new AuraHandledException('Registro de Prompt Configuration "' + NOME_PROMPT + '" não encontrado ou inativo.');
+            throw new ContractCreationException('Registro de Prompt Configuration "' + NOME_PROMPT + '" não encontrado ou inativo.');
         }
 
         String promptFinal = config.Prompt__c +
@@ -40,27 +36,26 @@ public with sharing class ContratoCriacaoIAService {
 
         String modelo = String.isNotBlank(config.Modelo_IA__c) ? config.Modelo_IA__c : MODELO_PADRAO;
 
-        ContratoCriacaoIAController.SugestaoContrato sugestao;
         try {
             OpenRouterService.ResultadoChamada chamada = OpenRouterService.chamar(modelo, promptFinal);
-            sugestao = interpretarResposta(chamada.conteudo, clientes);
-            sugestao.logId = registrarLog(config.Id, modelo, 'Sucesso', chamada, null);
+            ContratoCriacaoIAController.SugestaoContrato sugestao = interpretarResposta(chamada.conteudo, clientes);
+            sugestao.logId = AIIntegrationLogger.logSuccess(null, config.Id, modelo, AIIntegrationLogger.ORIGIN_MANUAL, chamada);
+            return sugestao;
         } catch (Exception e) {
-            registrarLog(config.Id, modelo, 'Falha', null, e.getMessage());
-            throw new AuraHandledException('Falha ao interpretar pedido com IA: ' + e.getMessage());
+            AIIntegrationLogger.logFailure(null, config.Id, modelo, AIIntegrationLogger.ORIGIN_MANUAL, e.getMessage());
+            throw new ContractCreationException('Falha ao interpretar pedido com IA: ' + e.getMessage());
         }
-        return sugestao;
     }
 
     public static Id criar(ContratoCriacaoIAController.SugestaoContrato dados) {
         if (String.isBlank(dados.objetoDoContrato)) {
-            throw new AuraHandledException('Informe o Objeto do Contrato antes de criar.');
+            throw new ContractCreationException('Informe o Objeto do Contrato antes de criar.');
         }
 
         Contrato_de_Servico__c contrato = new Contrato_de_Servico__c(
             Objeto_do_Contrato__c = truncarObjetoDoContrato(dados.objetoDoContrato),
             Valor_Mensal__c = parseValorMonetario(dados.valorMensal),
-            Status__c = 'Ativo',
+            Status__c = STATUS_ACTIVE,
             Renovacao_Automatica__c = dados.renovacaoAutomatica == true
         );
 
@@ -94,13 +89,10 @@ public with sharing class ContratoCriacaoIAService {
         }
         String normalizado = texto.trim();
         if (normalizado.contains(',') && normalizado.contains('.')) {
-            // Formato BR "5.000,00": ponto é separador de milhar, vírgula é decimal.
             normalizado = normalizado.replace('.', '').replace(',', '.');
         } else if (normalizado.contains(',')) {
-            // Formato BR sem milhar "5000,00": vírgula é decimal.
             normalizado = normalizado.replace(',', '.');
         }
-        // Caso contrário já está no formato padrão "5000.00" enviado pelo input.
         try {
             return Decimal.valueOf(normalizado);
         } catch (Exception e) {
@@ -127,7 +119,7 @@ public with sharing class ContratoCriacaoIAService {
     }
 
     private static ContratoCriacaoIAController.SugestaoContrato interpretarResposta(String respostaBruta, List<Account> clientes) {
-        String jsonExtraido = extrairJson(respostaBruta);
+        String jsonExtraido = OpenRouterService.extractJsonObject(respostaBruta);
         Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(jsonExtraido);
 
         ContratoCriacaoIAController.SugestaoContrato sugestao = new ContratoCriacaoIAController.SugestaoContrato();
@@ -157,8 +149,8 @@ public with sharing class ContratoCriacaoIAService {
                     return candidato;
                 }
             }
-        } catch (Exception e) {
-            // Id invalido ou mal formatado devolvido pela IA; ignora e segue sem cliente
+        } catch (StringException e) {
+            return null;
         }
         return null;
     }
@@ -192,44 +184,10 @@ public with sharing class ContratoCriacaoIAService {
             return null;
         }
         Map<String, Schema.RecordTypeInfo> infos =
-            Contrato_de_Servico__c.SObjectType.getDescribe().getRecordTypeInfosByName();
+            Contrato_de_Servico__c.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName();
         if (infos.containsKey(tipo)) {
             return infos.get(tipo).getRecordTypeId();
         }
         return null;
-    }
-
-    private static String extrairJson(String texto) {
-        Integer inicio = texto.indexOf('{');
-        Integer fim = texto.lastIndexOf('}');
-        if (inicio == -1 || fim == -1 || fim < inicio) {
-            throw new AuraHandledException('Resposta da IA não contém um JSON válido.');
-        }
-        return texto.substring(inicio, fim + 1);
-    }
-
-    private static Id registrarLog(
-        Id promptConfigId,
-        String modelo,
-        String status,
-        OpenRouterService.ResultadoChamada chamada,
-        String mensagemErro
-    ) {
-        Log_Integracao_IA__c log = new Log_Integracao_IA__c(
-            Prompt_Utilizado__c = promptConfigId,
-            Modelo_IA__c = modelo,
-            Origem__c = 'Manual (Botão)',
-            Status__c = status,
-            Mensagem_de_Erro__c = mensagemErro
-        );
-        if (chamada != null) {
-            log.Duracao_ms__c = chamada.duracaoMs;
-            log.Tokens_Prompt__c = chamada.tokensPrompt;
-            log.Tokens_Resposta__c = chamada.tokensResposta;
-            log.Tokens_Total__c = chamada.tokensTotal;
-            log.Resposta_Bruta__c = chamada.conteudo;
-        }
-        insert log;
-        return log.Id;
     }
 }

@@ -3,11 +3,20 @@ public with sharing class RubricaIntegrationService {
     public class RubricaIntegrationException extends Exception {}
 
     private static final String NAMED_CREDENTIAL = 'callout:Rubrica';
+    private static final String NAMED_CREDENTIAL_NAME = 'Rubrica';
+    private static final String DEFAULT_METADATA_RECORD = 'Padrao';
+    private static final String GATEWAY_TOKEN_HEADER = 'X-ContratAI-Token';
+    private static final Integer REQUEST_TIMEOUT_MS = 60000;
+    private static final String STATUS_SIGNED = 'Assinado';
+    private static final String STATUS_FAILED = 'Falha';
+    private static final String EVENT_TYPE_INTEGRATION = 'Integração';
+
+    private static String gatewayToken;
 
     public static RubricaIntegrationController.ResultadoEnvio enviarParaAssinatura(Id contratoId) {
         Contrato_de_Servico__c contrato = buscarContrato(contratoId);
 
-        if (contrato.Status_Assinatura__c == 'Assinado') {
+        if (contrato.Status_Assinatura__c == STATUS_SIGNED) {
             throw new RubricaIntegrationException('Este contrato já foi assinado. Para formalizar uma mudança nos termos, crie um Aditivo em vez de reenviar para assinatura.');
         }
         if (contrato.Signatario__c == null) {
@@ -37,42 +46,48 @@ public with sharing class RubricaIntegrationService {
             }
         };
 
+        Savepoint beforeSaving;
         try {
             Map<String, Object> solicitacao = chamarApi('POST', '/api/solicitacoes', payload);
             String solicitacaoId = (String) solicitacao.get('id');
-
             chamarApi('POST', '/api/solicitacoes/' + solicitacaoId + '/confirmar', null);
-
             Blob pdf = baixarPdf(solicitacaoId);
-            anexarArquivo(contratoId, contrato.Name, pdf);
-
             String urlVerificacao = buscarEndpointGateway() + '/api/verificacoes/' + solicitacaoId;
-            atualizarContrato(contratoId, 'Assinado', solicitacaoId, urlVerificacao, null);
+
+            beforeSaving = Database.setSavepoint();
+            anexarArquivo(contratoId, contrato.Name, pdf);
+            atualizarContrato(contratoId, STATUS_SIGNED, solicitacaoId, urlVerificacao, null);
             registrarHistoricoIntegracao(
                 contratoId,
                 'Contrato assinado digitalmente via Rubrica (solicitação ' + solicitacaoId + '). PDF assinado anexado aos Arquivos do registro.'
             );
-
-            RubricaIntegrationController.ResultadoEnvio resultado = new RubricaIntegrationController.ResultadoEnvio();
-            resultado.sucesso = true;
-            resultado.mensagem = 'Contrato assinado e anexado com sucesso.';
-            resultado.linkVerificacao = urlVerificacao;
-            return resultado;
+            return buildResult(true, 'Contrato assinado e anexado com sucesso.', urlVerificacao);
 
         } catch (Exception e) {
-            atualizarContrato(contratoId, 'Falha', null, null, e.getMessage());
+            if (beforeSaving != null) {
+                Database.rollback(beforeSaving);
+            }
+            atualizarContrato(contratoId, STATUS_FAILED, null, null, e.getMessage());
             registrarHistoricoIntegracao(
                 contratoId,
                 'Falha ao enviar o contrato para assinatura via Rubrica: ' + e.getMessage()
             );
-            throw new RubricaIntegrationException('Falha ao enviar o contrato para assinatura: ' + e.getMessage());
+            return buildResult(false, 'Falha ao enviar o contrato para assinatura: ' + e.getMessage(), null);
         }
+    }
+
+    private static RubricaIntegrationController.ResultadoEnvio buildResult(Boolean success, String message, String verificationUrl) {
+        RubricaIntegrationController.ResultadoEnvio result = new RubricaIntegrationController.ResultadoEnvio();
+        result.sucesso = success;
+        result.mensagem = message;
+        result.linkVerificacao = verificationUrl;
+        return result;
     }
 
     private static void registrarHistoricoIntegracao(Id contratoId, String descricao) {
         insert new Historico_Contratual__c(
             Contrato__c = contratoId,
-            Tipo_de_Evento__c = 'Integração',
+            Tipo_de_Evento__c = EVENT_TYPE_INTEGRATION,
             Descricao_do_Evento__c = descricao,
             Data_do_Evento__c = Datetime.now(),
             Usuario_Responsavel__c = UserInfo.getUserId()
@@ -83,7 +98,7 @@ public with sharing class RubricaIntegrationService {
         List<NamedCredential> credenciais = [
             SELECT Endpoint
             FROM NamedCredential
-            WHERE DeveloperName = 'Rubrica'
+            WHERE DeveloperName = :NAMED_CREDENTIAL_NAME
             LIMIT 1
         ];
         if (credenciais.isEmpty()) {
@@ -107,7 +122,7 @@ public with sharing class RubricaIntegrationService {
     }
 
     private static Representante_Contratada__mdt buscarRepresentanteContratada(String developerName) {
-        String nome = String.isNotBlank(developerName) ? developerName : 'Padrao';
+        String nome = String.isNotBlank(developerName) ? developerName : DEFAULT_METADATA_RECORD;
 
         List<Representante_Contratada__mdt> registros = [
             SELECT Nome__c, Cargo__c, Empresa__c, Email__c
@@ -155,31 +170,39 @@ public with sharing class RubricaIntegrationService {
     }
 
     private static String buscarTokenGateway() {
+        if (gatewayToken != null) {
+            return gatewayToken;
+        }
         List<Integracao_Config__mdt> configs = [
             SELECT Rubrica_Gateway_Token__c
             FROM Integracao_Config__mdt
-            WHERE DeveloperName = 'Padrao'
+            WHERE DeveloperName = :DEFAULT_METADATA_RECORD
             LIMIT 1
         ];
         if (configs.isEmpty() || String.isBlank(configs[0].Rubrica_Gateway_Token__c)) {
             throw new RubricaIntegrationException('Configure o Custom Metadata "Integracao_Config.Padrao" com o token do Rubrica Gateway.');
         }
-        return configs[0].Rubrica_Gateway_Token__c;
+        gatewayToken = configs[0].Rubrica_Gateway_Token__c;
+        return gatewayToken;
+    }
+
+    private static HttpRequest buildRequest(String method, String path) {
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint(NAMED_CREDENTIAL + path);
+        req.setMethod(method);
+        req.setTimeout(REQUEST_TIMEOUT_MS);
+        req.setHeader(GATEWAY_TOKEN_HEADER, buscarTokenGateway());
+        return req;
     }
 
     private static Map<String, Object> chamarApi(String metodo, String caminho, Object corpo) {
-        HttpRequest req = new HttpRequest();
-        req.setEndpoint(NAMED_CREDENTIAL + caminho);
-        req.setMethod(metodo);
-        req.setTimeout(60000);
-        req.setHeader('X-ContratAI-Token', buscarTokenGateway());
+        HttpRequest req = buildRequest(metodo, caminho);
         if (corpo != null) {
             req.setHeader('Content-Type', 'application/json');
             req.setBody(JSON.serialize(corpo));
         }
 
-        Http http = new Http();
-        HttpResponse res = http.send(req);
+        HttpResponse res = new Http().send(req);
 
         if (res.getStatusCode() < 200 || res.getStatusCode() >= 300) {
             throw new RubricaIntegrationException('Rubrica retornou status ' + res.getStatusCode() + ': ' + res.getBody());
@@ -191,14 +214,7 @@ public with sharing class RubricaIntegrationService {
     }
 
     private static Blob baixarPdf(String solicitacaoId) {
-        HttpRequest req = new HttpRequest();
-        req.setEndpoint(NAMED_CREDENTIAL + '/api/solicitacoes/' + solicitacaoId + '/pdf');
-        req.setMethod('GET');
-        req.setTimeout(60000);
-        req.setHeader('X-ContratAI-Token', buscarTokenGateway());
-
-        Http http = new Http();
-        HttpResponse res = http.send(req);
+        HttpResponse res = new Http().send(buildRequest('GET', '/api/solicitacoes/' + solicitacaoId + '/pdf'));
 
         if (res.getStatusCode() != 200) {
             throw new RubricaIntegrationException('Falha ao baixar o PDF assinado: status ' + res.getStatusCode());
