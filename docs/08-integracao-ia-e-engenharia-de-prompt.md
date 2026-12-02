@@ -15,7 +15,7 @@
 Trigger / botão LWC
         │
         ▼
-ContratoAIAnalysisService.cls  /  ContratoCriacaoIAService.cls
+ContractRiskAnalysisService.cls  /  AIContractCreationService.cls
         │  busca o prompt ativo (Prompt_Configuration__c)
         │  monta o prompt final = template + contexto do registro
         ▼

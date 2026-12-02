@@ -22,10 +22,10 @@ Integração real com a [OpenRouter API](https://openrouter.ai/) (modelo usado: 
 
 | Funcionalidade | O que faz | Onde está |
 |---|---|---|
-| **Análise de Risco de Renovação** | A IA lê os dados do contrato (status, valor, datas, aditivos) e classifica o risco de não-renovação (Baixo/Médio/Alto) com uma recomendação textual. Roda automaticamente quando o contrato muda para "Em Renovação" e também sob demanda, pelo botão "Analisar com IA". | `ContratoAIAnalysisService.cls`, `lwc/contratoAiAssistant` |
-| **Criar Contrato com IA** | O usuário descreve o contrato em linguagem natural ("preciso de um contrato anual de licença Office para a TechNova, R$ 2.500/mês"); a IA identifica o cliente (comparando com a lista real de contas), sugere objeto, valor, tipo e datas — tudo revisável e editável por um humano antes de gravar. | `ContratoCriacaoIAController/Service.cls`, `lwc/criarContratoComIA` |
-| **Histórico Contratual com rastro de IA** | Toda mudança relevante do contrato (status, valor, data de término) e toda análise de IA gera um registro de auditoria automático, com antes/depois. Eventos gerados pela IA aparecem destacados na timeline com o ícone de robô. | `ContratoDeServicoTriggerHandler.cls`, `lwc/historicoContratualTimeline` |
-| **Segurança por perfil (estilo IAM)** | Um Permission Set restrito ("Assistente") dá acesso completo aos contratos e às duas funcionalidades de IA acima, mas **nega explicitamente** leitura de `Prompt_Configuration__c` e `Log_Integracao_IA__c` e qualquer exclusão de registros — validado por teste automatizado, não só escondido na UI. | `ContratAI_Assistente.permissionset-meta.xml`, `ContratoAIAssistenteSecurityTest.cls` |
+| **Análise de Risco de Renovação** | A IA lê os dados do contrato (status, valor, datas, aditivos) e classifica o risco de não-renovação (Baixo/Médio/Alto) com uma recomendação textual. Roda automaticamente quando o contrato muda para "Em Renovação" e também sob demanda, pelo botão "Analisar com IA". | `ContractRiskAnalysisService.cls`, `lwc/contratoAiAssistant` |
+| **Criar Contrato com IA** | O usuário descreve o contrato em linguagem natural ("preciso de um contrato anual de licença Office para a TechNova, R$ 2.500/mês"); a IA identifica o cliente (comparando com a lista real de contas), sugere objeto, valor, tipo e datas — tudo revisável e editável por um humano antes de gravar. | `AIContractCreationController/Service.cls`, `lwc/criarContratoComIA` |
+| **Histórico Contratual com rastro de IA** | Toda mudança relevante do contrato (status, valor, data de término) e toda análise de IA gera um registro de auditoria automático, com antes/depois. Eventos gerados pela IA aparecem destacados na timeline com o ícone de robô. | `ServiceContractTriggerHandler.cls`, `lwc/historicoContratualTimeline` |
+| **Segurança por perfil (estilo IAM)** | Um Permission Set restrito ("Assistente") dá acesso completo aos contratos, às duas funcionalidades de IA acima e à assinatura digital, mas **nega explicitamente** leitura de `Prompt_Configuration__c` e `Log_Integracao_IA__c` e qualquer exclusão de registros — validado por teste automatizado, não só escondido na UI. | `ContratAI_Assistente.permissionset-meta.xml`, `AssistantPermissionSetTest.cls` |
 
 ### Conta de demonstração (acesso restrito)
 
@@ -102,8 +102,16 @@ sf-gestao-contratos/
 │   ├── data/                             # massa de dados de demonstração
 │   └── force-app/main/default/
 │       ├── objects/                      # 9 objetos customizados (negócio + suporte de IA)
-│       ├── classes/                      # Apex: services, controllers, triggers e testes
-│       ├── lwc/                          # contratoAiAssistant, criarContratoComIA, historicoContratualTimeline
+│       ├── classes/
+│       │   ├── controllers/              # métodos @AuraEnabled chamados pelos LWCs
+│       │   ├── services/                 # regras de negócio e integrações (OpenRouter, Rubrica)
+│       │   ├── selectors/                # consultas reutilizáveis
+│       │   ├── handlers/                 # lógica do trigger de Contrato de Serviço
+│       │   ├── async/                    # Batch de análise de risco
+│       │   ├── utils/                    # helpers compartilhados
+│       │   └── tests/                    # classes de teste
+│       ├── triggers/                     # ServiceContractTrigger e AILogEventTrigger
+│       ├── lwc/                          # contratoAiAssistant, criarContratoComIA, enviarContratoAssinatura, historicoContratualTimeline
 │       ├── permissionsets/                # ContratAI_Access (completo) e ContratAI_Assistente (restrito)
 │       ├── applications/                 # app ContratAI
 │       └── tabs/, layouts/, flexipages/
@@ -141,17 +149,17 @@ Depois disso, configure a Named Credential (passo anterior) e importe os dados d
 
 | Classe de teste | Cobre |
 |---|---|
-| `ContratoAIAnalysisServiceTest` | Análise de IA com sucesso, risco repetido (ainda assim gera histórico), falha de callout e controller do botão "Analisar com IA" |
-| `ContratoCriacaoIAServiceTest` | Criação de contrato com IA, truncamento do objeto, valor em formato pt-BR e mensagens de erro que chegam ao LWC |
-| `ContratoAIAssistenteSecurityTest` | Perfil restrito acessa Contratos mas **não** acessa Prompt Configuration nem Log de IA, não consegue excluir, e ainda assim consegue usar a criação de contrato com IA |
-| `ContratoDeServicoTriggerHandlerTest` | Geração automática de Histórico Contratual em criação, mudança de status, valor, data e cancelamento |
+| `ContractRiskAnalysisServiceTest` | Análise de IA com sucesso, risco repetido (ainda assim gera histórico), falha de callout e controller do botão "Analisar com IA" |
+| `AIContractCreationServiceTest` | Criação de contrato com IA, truncamento do objeto, valor em formato pt-BR e mensagens de erro que chegam ao LWC |
+| `AssistantPermissionSetTest` | Perfil restrito acessa Contratos mas **não** acessa Prompt Configuration nem Log de IA, não consegue excluir, e ainda assim consegue usar a criação de contrato com IA e a assinatura digital |
+| `ServiceContractTriggerHandlerTest` | Geração automática de Histórico Contratual em criação, mudança de status, valor, data e cancelamento |
 | `ContractRiskAnalysisBatchTest` | Análise de risco automática em lote (uma transação por contrato), inclusive quando a IA falha |
 | `RubricaIntegrationServiceTest` | Assinatura digital com sucesso, validações (signatário, contrato já assinado) e falha da API registrada no contrato e no histórico |
 | `AIIntegrationLoggerTest` | Log de falha de IA sobrevive ao rollback da transação (via Platform Event) |
-| `ContratoDeServicoValidationRulesTest` | Regra de validação de datas do contrato |
-| `HistoricoContratualControllerTest` | Leitura ordenada do histórico de um contrato |
+| `ServiceContractValidationRulesTest` | Regra de validação de datas do contrato |
+| `ContractHistoryControllerTest` | Leitura ordenada do histórico de um contrato |
 
-39 testes, cobertura de ~90% nas classes Apex.
+44 testes, cobertura de ~90% nas classes Apex.
 
 Residência em Software & IA — CESAR + Capgemini + Porto Digital, 2026.2.
 
