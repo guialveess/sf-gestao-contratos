@@ -1,6 +1,29 @@
 @isTest
 public class ContratoAIAssistenteSecurityTest {
 
+    private class MockRespostaIA implements HttpCalloutMock {
+        public HttpResponse respond(HttpRequest req) {
+            HttpResponse res = new HttpResponse();
+            res.setStatusCode(200);
+            res.setHeader('Content-Type', 'application/json');
+            res.setBody(JSON.serialize(new Map<String, Object>{
+                'choices' => new List<Object>{
+                    new Map<String, Object>{
+                        'message' => new Map<String, Object>{
+                            'content' => '{"cliente_id": null, "cliente_nome": null, ' +
+                                '"objeto_do_contrato": "Suporte de TI", "valor_mensal": 1000, ' +
+                                '"tipo_contrato": "Anual", "renovacao_automatica": false, ' +
+                                '"data_de_inicio": "2026-12-01", "data_de_termino": "2027-12-01", ' +
+                                '"observacao": ""}'
+                        }
+                    }
+                },
+                'usage' => new Map<String, Object>{ 'prompt_tokens' => 10, 'completion_tokens' => 10, 'total_tokens' => 20 }
+            }));
+            return res;
+        }
+    }
+
     @TestSetup
     static void setup() {
         Profile perfilPlataforma = [SELECT Id FROM Profile WHERE Name = 'Usuário de plataforma padrão' LIMIT 1];
@@ -22,6 +45,13 @@ public class ContratoAIAssistenteSecurityTest {
 
         PermissionSet ps = [SELECT Id FROM PermissionSet WHERE Name = 'ContratAI_Assistente' LIMIT 1];
         insert new PermissionSetAssignment(AssigneeId = assistente.Id, PermissionSetId = ps.Id);
+
+        insert new Prompt_Configuration__c(
+            Name = 'Criacao_Contrato_Assistida',
+            Prompt__c = 'Extraia os dados do pedido e responda em JSON.',
+            Modelo_IA__c = 'modelo-de-teste',
+            Ativo__c = true
+        );
     }
 
     @isTest
@@ -39,6 +69,22 @@ public class ContratoAIAssistenteSecurityTest {
                 'Assistente NAO deveria conseguir acessar Prompt Configuration');
             System.assertEquals(false, acessaLog,
                 'Assistente NAO deveria conseguir acessar Log de Integracao IA');
+        }
+    }
+
+    @isTest
+    static void assistenteConsegueCriarContratoComIAApesarDeNaoAcessarPromptConfigDiretamente() {
+        User assistente = [SELECT Id FROM User WHERE LastName = 'Assistente' LIMIT 1];
+        Test.setMock(HttpCalloutMock.class, new MockRespostaIA());
+
+        System.runAs(assistente) {
+            Test.startTest();
+            ContratoCriacaoIAController.SugestaoContrato sugestao =
+                ContratoCriacaoIAController.interpretarPedido('Preciso de um contrato de suporte de TI.');
+            Test.stopTest();
+
+            System.assertEquals('Suporte de TI', sugestao.objetoDoContrato,
+                'Assistente deveria conseguir usar "Criar Contrato com IA" mesmo sem acesso direto a Prompt Configuration.');
         }
     }
 
