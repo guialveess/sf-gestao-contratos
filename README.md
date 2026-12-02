@@ -39,6 +39,10 @@ Essa conta consegue usar normalmente a criação/análise de contrato com IA e a
 
 ![Histórico Contratual com eventos de IA e de Integração](docs/assets/screenshots/historico-contratual-timeline.png)
 
+Arquitetura das integrações (Salesforce → OpenRouter para IA; Salesforce → Cloudflare Worker → Rubrica para assinatura digital):
+
+![Arquitetura das integrações](docs/assets/screenshots/architecture-overview.png)
+
 PDF do contrato gerado e assinado digitalmente de ponta a ponta (hash SHA-256 + assinatura RSA, via o serviço Rubrica + gateway Cloudflare Worker):
 
 ![Contrato assinado digitalmente, gerado pelo serviço Rubrica](docs/assets/screenshots/contrato-assinado-pdf.png)
@@ -137,10 +141,17 @@ Depois disso, configure a Named Credential (passo anterior) e importe os dados d
 
 | Classe de teste | Cobre |
 |---|---|
-| `ContratoAIAnalysisServiceTest` | Análise de IA com sucesso, risco repetido (ainda assim gera histórico) e falha de callout |
-| `ContratoAIAssistenteSecurityTest` | Perfil restrito acessa Contratos mas **não** acessa Prompt Configuration nem Log de IA, e não consegue excluir |
+| `ContratoAIAnalysisServiceTest` | Análise de IA com sucesso, risco repetido (ainda assim gera histórico), falha de callout e controller do botão "Analisar com IA" |
+| `ContratoCriacaoIAServiceTest` | Criação de contrato com IA, truncamento do objeto, valor em formato pt-BR e mensagens de erro que chegam ao LWC |
+| `ContratoAIAssistenteSecurityTest` | Perfil restrito acessa Contratos mas **não** acessa Prompt Configuration nem Log de IA, não consegue excluir, e ainda assim consegue usar a criação de contrato com IA |
 | `ContratoDeServicoTriggerHandlerTest` | Geração automática de Histórico Contratual em criação, mudança de status, valor, data e cancelamento |
+| `ContractRiskAnalysisBatchTest` | Análise de risco automática em lote (uma transação por contrato), inclusive quando a IA falha |
+| `RubricaIntegrationServiceTest` | Assinatura digital com sucesso, validações (signatário, contrato já assinado) e falha da API registrada no contrato e no histórico |
+| `AIIntegrationLoggerTest` | Log de falha de IA sobrevive ao rollback da transação (via Platform Event) |
+| `ContratoDeServicoValidationRulesTest` | Regra de validação de datas do contrato |
 | `HistoricoContratualControllerTest` | Leitura ordenada do histórico de um contrato |
+
+39 testes, cobertura de ~90% nas classes Apex.
 
 Residência em Software & IA — CESAR + Capgemini + Porto Digital, 2026.2.
 
