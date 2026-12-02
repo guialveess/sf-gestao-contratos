@@ -11,7 +11,7 @@ public with sharing class RubricaIntegrationController {
         try {
             return RubricaIntegrationService.enviarParaAssinatura(contratoId);
         } catch (Exception e) {
-            throw new AuraHandledException(e.getMessage());
+            throw AuraExceptions.wrap(e);
         }
     }
 }

@@ -19,7 +19,7 @@ public with sharing class ContratoCriacaoIAController {
         try {
             return ContratoCriacaoIAService.interpretar(descricao);
         } catch (Exception e) {
-            throw new AuraHandledException(e.getMessage());
+            throw AuraExceptions.wrap(e);
         }
     }
 
@@ -28,7 +28,7 @@ public with sharing class ContratoCriacaoIAController {
         try {
             return ContratoCriacaoIAService.listarClientes();
         } catch (Exception e) {
-            throw new AuraHandledException(e.getMessage());
+            throw AuraExceptions.wrap(e);
         }
     }
 
@@ -37,7 +37,7 @@ public with sharing class ContratoCriacaoIAController {
         try {
             return ContratoCriacaoIAService.criar(dados);
         } catch (Exception e) {
-            throw new AuraHandledException(e.getMessage());
+            throw AuraExceptions.wrap(e);
         }
     }
 }
