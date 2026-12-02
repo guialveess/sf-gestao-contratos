@@ -10,12 +10,12 @@
             </template>
 
             <template lwc:else>
-                <template lwc:if={resultado}>
+                <template lwc:if={result}>
                     <div class={badgeClass}>
-                        Risco de Não-Renovação: {resultado.risco}
+                        Risco de Não-Renovação: {result.risk}
                     </div>
                     <p class="slds-p-top_small slds-text-body_regular">
-                        {resultado.recomendacao}
+                        {result.recommendation}
                     </p>
                 </template>
                 <template lwc:else>
@@ -29,7 +29,7 @@
                         variant="brand"
                         label="Analisar com IA"
                         icon-name="utility:einstein"
-                        onclick={handleAnalisar}>
+                        onclick={handleAnalyze}>
                     </lightning-button>
                 </div>
             </template>

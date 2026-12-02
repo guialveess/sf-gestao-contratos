@@ -3,56 +3,44 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
 import { RefreshEvent } from 'lightning/refresh';
 import { publish, MessageContext } from 'lightning/messageService';
-import CONTRATO_ATUALIZADO_CHANNEL from '@salesforce/messageChannel/ContratoAtualizado__c';
-import analisarContrato from '@salesforce/apex/ContratoAIAssistantController.analisarContrato';
+import CONTRACT_UPDATED_CHANNEL from '@salesforce/messageChannel/ContratoAtualizado__c';
+import analyzeContract from '@salesforce/apex/ContractRiskAnalysisController.analyzeContract';
 
-export default class ContratoAiAssistant extends LightningElement {
+const RISK_THEME = {
+    'Alto': 'slds-theme_error',
+    'Médio': 'slds-theme_warning',
+    'Baixo': 'slds-theme_success'
+};
+
+export default class ContractRiskAssistant extends LightningElement {
     @api recordId;
 
     isLoading = false;
-    resultado;
+    result;
 
     @wire(MessageContext)
     messageContext;
 
     get badgeClass() {
         const base = 'slds-notify slds-notify_alert slds-theme_alert-texture slds-p-around_small';
-        if (!this.resultado || !this.resultado.risco) {
-            return base + ' slds-theme_info';
-        }
-        if (this.resultado.risco === 'Alto') {
-            return base + ' slds-theme_error';
-        }
-        if (this.resultado.risco === 'Médio') {
-            return base + ' slds-theme_warning';
-        }
-        return base + ' slds-theme_success';
+        const theme = (this.result && RISK_THEME[this.result.risk]) || 'slds-theme_info';
+        return `${base} ${theme}`;
     }
 
-    handleAnalisar() {
+    handleAnalyze() {
         this.isLoading = true;
-        this.resultado = undefined;
+        this.result = undefined;
 
-        analisarContrato({ contratoId: this.recordId })
-            .then((resposta) => {
-                this.resultado = resposta;
-                // avisa a Lightning Data Service que o registro mudou
-                notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-                // forca a atualizacao dos componentes padrao da pagina
-                // (ex: o painel "Detalhes"), sem precisar de F5
-                this.dispatchEvent(new RefreshEvent());
-                // avisa componentes customizados (ex: Historico Contratual)
-                // que nao reagem a RefreshEvent, para se atualizarem sozinhos
-                publish(this.messageContext, CONTRATO_ATUALIZADO_CHANNEL, { recordId: this.recordId });
+        analyzeContract({ contractId: this.recordId })
+            .then((result) => {
+                this.result = result;
+                this.notifyContractUpdated();
             })
-            .catch((erro) => {
-                const mensagem = (erro && erro.body && erro.body.message)
-                    ? erro.body.message
-                    : 'Falha ao analisar o contrato com IA.';
+            .catch((error) => {
                 this.dispatchEvent(
                     new ShowToastEvent({
                         title: 'Erro na análise de IA',
-                        message: mensagem,
+                        message: (error && error.body && error.body.message) || 'Falha ao analisar o contrato com IA.',
                         variant: 'error'
                     })
                 );
@@ -60,5 +48,11 @@ export default class ContratoAiAssistant extends LightningElement {
             .finally(() => {
                 this.isLoading = false;
             });
+    }
+
+    notifyContractUpdated() {
+        notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
+        this.dispatchEvent(new RefreshEvent());
+        publish(this.messageContext, CONTRACT_UPDATED_CHANNEL, { recordId: this.recordId });
     }
 }

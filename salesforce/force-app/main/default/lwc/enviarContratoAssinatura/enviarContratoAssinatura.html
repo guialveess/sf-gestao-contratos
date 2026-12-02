@@ -10,12 +10,12 @@
             </template>
 
             <template lwc:else>
-                <template lwc:if={resultado}>
+                <template lwc:if={result}>
                     <div class="slds-notify slds-notify_alert slds-theme_success slds-p-around_small">
-                        {resultado.mensagem}
+                        {result.message}
                     </div>
                     <p class="slds-p-top_small">
-                        <a href={resultado.linkVerificacao} target="_blank">Ver link de verificação</a>
+                        <a href={result.verificationUrl} target="_blank">Ver link de verificação</a>
                     </p>
                 </template>
                 <template lwc:else>
@@ -29,7 +29,7 @@
                         variant="brand"
                         label="Enviar para Assinatura"
                         icon-name="utility:signature"
-                        onclick={handleEnviar}>
+                        onclick={handleSend}>
                     </lightning-button>
                 </div>
             </template>
