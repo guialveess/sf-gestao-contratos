@@ -43,6 +43,10 @@ Arquitetura das integrações (Salesforce → OpenRouter para IA; Salesforce →
 
 ![Arquitetura das integrações](docs/assets/screenshots/architecture-overview.png)
 
+Gateway `rubrica-gateway` em produção no Cloudflare Workers, com os KV namespaces de rate limit e auditoria e a fila de auditoria assíncrona:
+
+![Gateway no Cloudflare Workers](docs/assets/screenshots/cloudflare-gateway.png)
+
 PDF do contrato gerado e assinado digitalmente de ponta a ponta (hash SHA-256 + assinatura RSA, via o serviço Rubrica + gateway Cloudflare Worker):
 
 ![Contrato assinado digitalmente, gerado pelo serviço Rubrica](docs/assets/screenshots/contrato-assinado-pdf.png)
