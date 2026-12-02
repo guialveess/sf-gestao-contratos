@@ -3,46 +3,52 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
 import { RefreshEvent } from 'lightning/refresh';
 import { publish, MessageContext } from 'lightning/messageService';
-import CONTRATO_ATUALIZADO_CHANNEL from '@salesforce/messageChannel/ContratoAtualizado__c';
-import enviarParaAssinatura from '@salesforce/apex/RubricaIntegrationController.enviarParaAssinatura';
+import CONTRACT_UPDATED_CHANNEL from '@salesforce/messageChannel/ContratoAtualizado__c';
+import sendForSignature from '@salesforce/apex/RubricaIntegrationController.sendForSignature';
 
-export default class EnviarContratoAssinatura extends LightningElement {
+export default class ContractSignatureSender extends LightningElement {
     @api recordId;
 
     isLoading = false;
-    resultado;
+    result;
 
     @wire(MessageContext)
     messageContext;
 
-    handleEnviar() {
+    handleSend() {
         this.isLoading = true;
-        this.resultado = undefined;
+        this.result = undefined;
 
-        enviarParaAssinatura({ contratoId: this.recordId })
-            .then((resposta) => {
-                this.resultado = resposta;
-                notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-                this.dispatchEvent(new RefreshEvent());
-                publish(this.messageContext, CONTRATO_ATUALIZADO_CHANNEL, { recordId: this.recordId });
+        sendForSignature({ contractId: this.recordId })
+            .then((result) => {
+                if (result.success) {
+                    this.result = result;
+                } else {
+                    this.showError(result.message);
+                }
             })
-            .catch((erro) => {
-                const mensagem = (erro && erro.body && erro.body.message)
-                    ? erro.body.message
-                    : 'Falha ao enviar o contrato para assinatura.';
-                this.dispatchEvent(
-                    new ShowToastEvent({
-                        title: 'Erro',
-                        message: mensagem,
-                        variant: 'error'
-                    })
-                );
-                notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-                this.dispatchEvent(new RefreshEvent());
-                publish(this.messageContext, CONTRATO_ATUALIZADO_CHANNEL, { recordId: this.recordId });
+            .catch((error) => {
+                this.showError((error && error.body && error.body.message) || 'Falha ao enviar o contrato para assinatura.');
             })
             .finally(() => {
                 this.isLoading = false;
+                this.notifyContractUpdated();
             });
+    }
+
+    showError(message) {
+        this.dispatchEvent(
+            new ShowToastEvent({
+                title: 'Erro',
+                message,
+                variant: 'error'
+            })
+        );
+    }
+
+    notifyContractUpdated() {
+        notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
+        this.dispatchEvent(new RefreshEvent());
+        publish(this.messageContext, CONTRACT_UPDATED_CHANNEL, { recordId: this.recordId });
     }
 }

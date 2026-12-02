@@ -1,111 +1,111 @@
 import { LightningElement, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import interpretarPedido from '@salesforce/apex/ContratoCriacaoIAController.interpretarPedido';
-import criarContrato from '@salesforce/apex/ContratoCriacaoIAController.criarContrato';
-import listarClientesDisponiveis from '@salesforce/apex/ContratoCriacaoIAController.listarClientesDisponiveis';
+import interpretRequest from '@salesforce/apex/AIContractCreationController.interpretRequest';
+import createContract from '@salesforce/apex/AIContractCreationController.createContract';
+import listAvailableCustomers from '@salesforce/apex/AIContractCreationController.listAvailableCustomers';
 
-export default class CriarContratoComIA extends LightningElement {
-    descricao = '';
-    sugestao;
-    contratoIdCriado;
-    isLoadingInterpretar = false;
-    isLoadingCriar = false;
-    opcoesClientes = [];
-    avisoFechado = false;
+export default class AIContractCreator extends LightningElement {
+    description = '';
+    suggestion;
+    createdContractId;
+    isInterpreting = false;
+    isCreating = false;
+    customerOptions = [];
+    isNoticeDismissed = false;
 
-    opcoesTipoContrato = [
+    contractTypeOptions = [
         { label: 'Anual', value: 'Anual' },
         { label: 'Bienal', value: 'Bienal' },
         { label: 'Corporativo', value: 'Corporativo' }
     ];
 
-    @wire(listarClientesDisponiveis)
-    carregarClientes({ data, error }) {
+    @wire(listAvailableCustomers)
+    loadCustomers({ data, error }) {
         if (data) {
-            this.opcoesClientes = data.map((conta) => ({
-                label: conta.Name,
-                value: conta.Id
+            this.customerOptions = data.map((account) => ({
+                label: account.Name,
+                value: account.Id
             }));
         } else if (error) {
-            this.mostrarErro('Não foi possível carregar a lista de clientes.');
+            this.showError('Não foi possível carregar a lista de clientes.');
         }
     }
 
-    get urlNovoContrato() {
-        return '/lightning/r/Contrato_de_Servico__c/' + this.contratoIdCriado + '/view';
+    get createdContractUrl() {
+        return '/lightning/r/Contrato_de_Servico__c/' + this.createdContractId + '/view';
     }
 
-    get mostrarAvisoClienteNaoEncontrado() {
-        return this.sugestao && this.sugestao.clienteNome && !this.sugestao.clienteId;
+    get showCustomerNotFoundWarning() {
+        return this.suggestion && this.suggestion.customerName && !this.suggestion.customerId;
     }
 
-    get mostrarAvisoObservacao() {
-        return this.sugestao && this.sugestao.observacao && !this.avisoFechado;
+    get showNotesNotice() {
+        return this.suggestion && this.suggestion.notes && !this.isNoticeDismissed;
     }
 
-    handleFecharAviso() {
-        this.avisoFechado = true;
+    handleDismissNotice() {
+        this.isNoticeDismissed = true;
     }
 
-    handleDescricaoChange(event) {
-        this.descricao = event.target.value;
+    handleDescriptionChange(event) {
+        this.description = event.target.value;
     }
 
-    handleInterpretar() {
-        if (!this.descricao || !this.descricao.trim()) {
-            this.mostrarErro('Descreva o contrato antes de gerar a sugestão.');
+    handleInterpret() {
+        if (!this.description || !this.description.trim()) {
+            this.showError('Descreva o contrato antes de gerar a sugestão.');
             return;
         }
-        this.isLoadingInterpretar = true;
-        interpretarPedido({ descricao: this.descricao })
-            .then((resultado) => {
-                this.sugestao = { ...resultado };
-                this.avisoFechado = false;
+        this.isInterpreting = true;
+        interpretRequest({ description: this.description })
+            .then((suggestion) => {
+                this.suggestion = { ...suggestion };
+                this.isNoticeDismissed = false;
             })
-            .catch((erro) => {
-                this.mostrarErro(this.mensagemDeErro(erro));
+            .catch((error) => {
+                this.showError(this.errorMessage(error));
             })
             .finally(() => {
-                this.isLoadingInterpretar = false;
+                this.isInterpreting = false;
             });
     }
 
-    handleCampoChange(event) {
-        const campo = event.target.dataset.campo;
-        const valor = (campo === 'renovacaoAutomatica') ? event.detail.checked : event.detail.value;
-        this.sugestao = { ...this.sugestao, [campo]: valor };
+    handleFieldChange(event) {
+        const field = event.target.dataset.field;
+        const value = field === 'autoRenewal' ? event.detail.checked : event.detail.value;
+        this.suggestion = { ...this.suggestion, [field]: value };
     }
 
-    handleCriar() {
-        this.isLoadingCriar = true;
-        criarContrato({ dados: this.sugestao })
-            .then((novoId) => {
-                this.contratoIdCriado = novoId;
+    handleCreate() {
+        this.isCreating = true;
+        createContract({ input: this.suggestion })
+            .then((contractId) => {
+                this.createdContractId = contractId;
             })
-            .catch((erro) => {
-                this.mostrarErro(this.mensagemDeErro(erro));
+            .catch((error) => {
+                this.showError(this.errorMessage(error));
             })
             .finally(() => {
-                this.isLoadingCriar = false;
+                this.isCreating = false;
             });
     }
 
-    handleReiniciar() {
-        this.descricao = '';
-        this.sugestao = undefined;
-        this.contratoIdCriado = undefined;
-        this.avisoFechado = false;
+    handleReset() {
+        this.description = '';
+        this.suggestion = undefined;
+        this.createdContractId = undefined;
+        this.isNoticeDismissed = false;
     }
 
-    mensagemDeErro(erro) {
-        return (erro && erro.body && erro.body.message) ? erro.body.message : 'Ocorreu um erro inesperado.';
+    errorMessage(error) {
+        return (error && error.body && error.body.message) || 'Ocorreu um erro inesperado.';
     }
 
-    mostrarErro(mensagem) {
+    showError(message) {
         this.dispatchEvent(
             new ShowToastEvent({
                 title: 'Erro',
-                message: mensagem,
+                message,
                 variant: 'error'
             })
         );

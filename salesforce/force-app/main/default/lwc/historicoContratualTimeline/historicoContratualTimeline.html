@@ -2,46 +2,46 @@
     <lightning-card title="Histórico Contratual" icon-name="standard:timesheet_entry">
         <div class="slds-p-horizontal_medium slds-p-bottom_medium">
 
-            <template lwc:if={carregando}>
+            <template lwc:if={isLoading}>
                 <div class="slds-align_absolute-center slds-p-vertical_medium">
                     <lightning-spinner alternative-text="Carregando histórico..." size="small"></lightning-spinner>
                 </div>
             </template>
 
-            <template lwc:if={temErro}>
+            <template lwc:if={hasError}>
                 <p class="slds-text-color_error">Não foi possível carregar o histórico deste contrato.</p>
             </template>
 
-            <template lwc:if={mostrarVazio}>
+            <template lwc:if={showEmptyState}>
                 <p class="slds-text-color_weak">Nenhum evento registrado ainda para este contrato.</p>
             </template>
 
-            <template lwc:if={temItens}>
+            <template lwc:if={hasItems}>
                 <ul class="slds-list_vertical slds-p-top_x-small">
-                    <template for:each={itens} for:item="item">
+                    <template for:each={items} for:item="item">
                         <li key={item.id} class={item.itemClass}>
-                            <div class={item.marcadorClass}>
+                            <div class={item.markerClass}>
                                 <lightning-icon icon-name={item.iconName} size="x-small" variant={item.iconVariant}></lightning-icon>
                             </div>
-                            <div class="timeline-conteudo">
-                                <div class="timeline-cabecalho">
-                                    <span class="slds-text-heading_small">{item.tipo}</span>
-                                    <template lwc:if={item.isIA}>
-                                        <span class="badge-ia">
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <span class="slds-text-heading_small">{item.eventType}</span>
+                                    <template lwc:if={item.isAi}>
+                                        <span class="badge-ai">
                                             <lightning-icon icon-name="utility:einstein" size="xx-small" variant="inverse"></lightning-icon>
                                             Gerado por IA
                                         </span>
                                     </template>
-                                    <template lwc:if={item.isIntegracao}>
-                                        <span class="badge-integracao">
+                                    <template lwc:if={item.isIntegration}>
+                                        <span class="badge-integration">
                                             <lightning-icon icon-name="utility:link" size="xx-small" variant="inverse"></lightning-icon>
                                             Integração
                                         </span>
                                     </template>
                                 </div>
-                                <p class="slds-text-body_regular slds-p-top_xx-small">{item.descricao}</p>
+                                <p class="slds-text-body_regular slds-p-top_xx-small">{item.description}</p>
                                 <p class="slds-text-body_small slds-text-color_weak slds-p-top_xx-small">
-                                    {item.dataFormatada} · {item.usuarioNome}
+                                    {item.formattedDate} · {item.userName}
                                 </p>
                             </div>
                         </li>

@@ -8,17 +8,17 @@
     border-radius: 0.25rem;
 }
 
-.timeline-item_ia {
+.timeline-item_ai {
     background: #f4effc;
     border-left: 3px solid #6b3fa0;
 }
 
-.timeline-item_integracao {
+.timeline-item_integration {
     background: #eef5fb;
     border-left: 3px solid #1b6ec2;
 }
 
-.timeline-marcador {
+.timeline-marker {
     flex: 0 0 auto;
     width: 1.75rem;
     height: 1.75rem;
@@ -29,26 +29,26 @@
     justify-content: center;
 }
 
-.timeline-marcador_ia {
+.timeline-marker_ai {
     background: #6b3fa0;
 }
 
-.timeline-marcador_integracao {
+.timeline-marker_integration {
     background: #1b6ec2;
 }
 
-.timeline-conteudo {
+.timeline-content {
     flex: 1 1 auto;
 }
 
-.timeline-cabecalho {
+.timeline-header {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     flex-wrap: wrap;
 }
 
-.badge-ia {
+.badge-ai {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -61,12 +61,12 @@
     letter-spacing: 0.02em;
 }
 
-.badge-ia lightning-icon {
+.badge-ai lightning-icon {
     --slds-c-icon-color-foreground-default: #ffffff;
     --sds-c-icon-color-foreground-default: #ffffff;
 }
 
-.badge-integracao {
+.badge-integration {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -79,7 +79,7 @@
     letter-spacing: 0.02em;
 }
 
-.badge-integracao lightning-icon {
+.badge-integration lightning-icon {
     --slds-c-icon-color-foreground-default: #ffffff;
     --sds-c-icon-color-foreground-default: #ffffff;
 }

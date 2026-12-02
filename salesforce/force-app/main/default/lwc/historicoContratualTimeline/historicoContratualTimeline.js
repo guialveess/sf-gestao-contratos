@@ -1,10 +1,10 @@
 import { LightningElement, api, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
-import listarHistoricos from '@salesforce/apex/HistoricoContratualController.listarHistoricos';
-import CONTRATO_ATUALIZADO_CHANNEL from '@salesforce/messageChannel/ContratoAtualizado__c';
+import listHistory from '@salesforce/apex/ContractHistoryController.listHistory';
+import CONTRACT_UPDATED_CHANNEL from '@salesforce/messageChannel/ContratoAtualizado__c';
 
-const ICONE_POR_TIPO = {
+const ICON_BY_EVENT_TYPE = {
     'Criação': 'utility:add',
     'Alteração': 'utility:edit',
     'Aditivo': 'utility:attach',
@@ -15,108 +15,108 @@ const ICONE_POR_TIPO = {
     'Integração': 'utility:link'
 };
 
-const TIPO_IA = 'Análise de IA';
-const TIPO_INTEGRACAO = 'Integração';
+const EVENT_TYPE_AI = 'Análise de IA';
+const EVENT_TYPE_INTEGRATION = 'Integração';
 
-export default class HistoricoContratualTimeline extends LightningElement {
+export default class ContractHistoryTimeline extends LightningElement {
     @api recordId;
 
-    itens = [];
-    carregando = true;
-    temErro = false;
+    items = [];
+    isLoading = true;
+    hasError = false;
 
-    wiredResultadoHistoricos;
-    assinaturaMensagem;
+    wiredHistory;
+    subscription;
 
     @wire(MessageContext)
     messageContext;
 
-    @wire(listarHistoricos, { contratoId: '$recordId' })
-    carregarHistoricos(resultado) {
-        this.wiredResultadoHistoricos = resultado;
-        const { data, error } = resultado;
-        this.carregando = false;
+    @wire(listHistory, { contractId: '$recordId' })
+    loadHistory(result) {
+        this.wiredHistory = result;
+        const { data, error } = result;
+        this.isLoading = false;
         if (data) {
-            this.temErro = false;
-            this.itens = data.map((registro) => this.montarItem(registro));
+            this.hasError = false;
+            this.items = data.map((record) => this.toItem(record));
         } else if (error) {
-            this.temErro = true;
-            this.itens = [];
+            this.hasError = true;
+            this.items = [];
         }
     }
 
     connectedCallback() {
-        this.assinaturaMensagem = subscribe(
+        this.subscription = subscribe(
             this.messageContext,
-            CONTRATO_ATUALIZADO_CHANNEL,
-            (mensagem) => this.handleContratoAtualizado(mensagem)
+            CONTRACT_UPDATED_CHANNEL,
+            (message) => this.handleContractUpdated(message)
         );
     }
 
     disconnectedCallback() {
-        unsubscribe(this.assinaturaMensagem);
-        this.assinaturaMensagem = undefined;
+        unsubscribe(this.subscription);
+        this.subscription = undefined;
     }
 
-    handleContratoAtualizado(mensagem) {
-        if (mensagem && mensagem.recordId === this.recordId) {
-            refreshApex(this.wiredResultadoHistoricos);
+    handleContractUpdated(message) {
+        if (message && message.recordId === this.recordId) {
+            refreshApex(this.wiredHistory);
         }
     }
 
-    montarItem(registro) {
-        const isIA = registro.Tipo_de_Evento__c === TIPO_IA;
-        const isIntegracao = registro.Tipo_de_Evento__c === TIPO_INTEGRACAO;
+    toItem(record) {
+        const isAi = record.Tipo_de_Evento__c === EVENT_TYPE_AI;
+        const isIntegration = record.Tipo_de_Evento__c === EVENT_TYPE_INTEGRATION;
         return {
-            id: registro.Id,
-            tipo: registro.Tipo_de_Evento__c,
-            descricao: registro.Descricao_do_Evento__c,
-            dataFormatada: this.formatarData(registro.Data_do_Evento__c),
-            usuarioNome: registro.Usuario_Responsavel__r ? registro.Usuario_Responsavel__r.Name : 'Sistema',
-            isIA: isIA,
-            isIntegracao: isIntegracao,
-            itemClass: this.classeItem(isIA, isIntegracao),
-            marcadorClass: this.classeMarcador(isIA, isIntegracao),
-            iconName: ICONE_POR_TIPO[registro.Tipo_de_Evento__c] || 'utility:activity',
-            iconVariant: isIA || isIntegracao ? 'inverse' : 'default'
+            id: record.Id,
+            eventType: record.Tipo_de_Evento__c,
+            description: record.Descricao_do_Evento__c,
+            formattedDate: this.formatDate(record.Data_do_Evento__c),
+            userName: record.Usuario_Responsavel__r ? record.Usuario_Responsavel__r.Name : 'Sistema',
+            isAi,
+            isIntegration,
+            itemClass: this.itemClass(isAi, isIntegration),
+            markerClass: this.markerClass(isAi, isIntegration),
+            iconName: ICON_BY_EVENT_TYPE[record.Tipo_de_Evento__c] || 'utility:activity',
+            iconVariant: isAi || isIntegration ? 'inverse' : 'default'
         };
     }
 
-    classeItem(isIA, isIntegracao) {
-        if (isIA) {
-            return 'timeline-item timeline-item_ia';
+    itemClass(isAi, isIntegration) {
+        if (isAi) {
+            return 'timeline-item timeline-item_ai';
         }
-        if (isIntegracao) {
-            return 'timeline-item timeline-item_integracao';
+        if (isIntegration) {
+            return 'timeline-item timeline-item_integration';
         }
         return 'timeline-item';
     }
 
-    classeMarcador(isIA, isIntegracao) {
-        if (isIA) {
-            return 'timeline-marcador timeline-marcador_ia';
+    markerClass(isAi, isIntegration) {
+        if (isAi) {
+            return 'timeline-marker timeline-marker_ai';
         }
-        if (isIntegracao) {
-            return 'timeline-marcador timeline-marcador_integracao';
+        if (isIntegration) {
+            return 'timeline-marker timeline-marker_integration';
         }
-        return 'timeline-marcador';
+        return 'timeline-marker';
     }
 
-    formatarData(valor) {
-        if (!valor) {
+    formatDate(value) {
+        if (!value) {
             return '';
         }
         return new Intl.DateTimeFormat('pt-BR', {
             dateStyle: 'short',
             timeStyle: 'short'
-        }).format(new Date(valor));
+        }).format(new Date(value));
     }
 
-    get temItens() {
-        return this.itens && this.itens.length > 0;
+    get hasItems() {
+        return this.items && this.items.length > 0;
     }
 
-    get mostrarVazio() {
-        return !this.carregando && !this.temErro && !this.temItens;
+    get showEmptyState() {
+        return !this.isLoading && !this.hasError && !this.hasItems;
     }
 }

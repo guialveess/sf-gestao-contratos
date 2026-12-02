@@ -5,15 +5,15 @@
         <visible>true</visible>
     </applicationVisibilities>
     <classAccesses>
-        <apexClass>ContratoAIAssistantController</apexClass>
+        <apexClass>ContractRiskAnalysisController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>ContratoCriacaoIAController</apexClass>
+        <apexClass>AIContractCreationController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>HistoricoContratualController</apexClass>
+        <apexClass>ContractHistoryController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
