@@ -17,8 +17,8 @@ public with sharing class ContractRiskAnalysisBatch implements Database.Batchabl
     public void execute(Database.BatchableContext context, List<Contrato_de_Servico__c> scope) {
         for (Contrato_de_Servico__c contract : scope) {
             try {
-                ContratoAIAnalysisService.analisar(contract.Id, AIIntegrationLogger.ORIGIN_AUTOMATIC);
-            } catch (ContratoAIAnalysisService.ContratoAIAnalysisException e) {
+                ContractRiskAnalysisService.analyze(contract.Id, AIIntegrationLogger.ORIGIN_AUTOMATIC);
+            } catch (ContractRiskAnalysisService.ContractRiskAnalysisException e) {
                 System.debug(LoggingLevel.ERROR, 'AI risk analysis failed for contract ' + contract.Id + ': ' + e.getMessage());
             }
         }

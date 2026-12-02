@@ -25,12 +25,12 @@ private class AIIntegrationLoggerTest {
 
     @isTest
     static void successLogStoresCallMetrics() {
-        OpenRouterService.ResultadoChamada call = new OpenRouterService.ResultadoChamada();
-        call.conteudo = '{"ok": true}';
-        call.duracaoMs = 150;
-        call.tokensPrompt = 10;
-        call.tokensResposta = 5;
-        call.tokensTotal = 15;
+        OpenRouterService.CompletionResult call = new OpenRouterService.CompletionResult();
+        call.content = '{"ok": true}';
+        call.durationMs = 150;
+        call.promptTokens = 10;
+        call.completionTokens = 5;
+        call.totalTokens = 15;
 
         Id logId = AIIntegrationLogger.logSuccess(null, null, 'test-model', AIIntegrationLogger.ORIGIN_MANUAL, call);
 

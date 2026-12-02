@@ -12,7 +12,7 @@ public with sharing class AIIntegrationLogger {
         Id promptConfigurationId,
         String model,
         String origin,
-        OpenRouterService.ResultadoChamada call
+        OpenRouterService.CompletionResult call
     ) {
         Log_Integracao_IA__c log = new Log_Integracao_IA__c(
             Contrato__c = contractId,
@@ -20,11 +20,11 @@ public with sharing class AIIntegrationLogger {
             Modelo_IA__c = model,
             Origem__c = origin,
             Status__c = STATUS_SUCCESS,
-            Duracao_ms__c = call.duracaoMs,
-            Tokens_Prompt__c = call.tokensPrompt,
-            Tokens_Resposta__c = call.tokensResposta,
-            Tokens_Total__c = call.tokensTotal,
-            Resposta_Bruta__c = call.conteudo?.left(MAX_LONG_TEXT_LENGTH)
+            Duracao_ms__c = call.durationMs,
+            Tokens_Prompt__c = call.promptTokens,
+            Tokens_Resposta__c = call.completionTokens,
+            Tokens_Total__c = call.totalTokens,
+            Resposta_Bruta__c = call.content?.left(MAX_LONG_TEXT_LENGTH)
         );
         insert log;
         return log.Id;
