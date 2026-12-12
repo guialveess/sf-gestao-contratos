@@ -23,6 +23,10 @@
     <label>Acesso ContratAI</label>
     <description>Libera o app ContratAI, as abas e o acesso completo aos objetos e campos do modulo de Gestao de Contratos e Renovacoes.</description>
     <externalCredentialPrincipalAccesses>
+        <externalCredentialPrincipal>OpenAI-OpenAIPrincipal</externalCredentialPrincipal>
+        <enabled>true</enabled>
+    </externalCredentialPrincipalAccesses>
+    <externalCredentialPrincipalAccesses>
         <externalCredentialPrincipal>OpenRouter-OpenRouterPrincipal</externalCredentialPrincipal>
         <enabled>true</enabled>
     </externalCredentialPrincipalAccesses>
@@ -36,6 +40,10 @@
     </recordTypeVisibilities>
     <recordTypeVisibilities>
         <recordType>Contrato_de_Servico__c.Corporativo</recordType>
+        <visible>true</visible>
+    </recordTypeVisibilities>
+    <recordTypeVisibilities>
+        <recordType>Contrato_de_Servico__c.Temporario</recordType>
         <visible>true</visible>
     </recordTypeVisibilities>
     <tabSettings>
@@ -518,6 +526,11 @@
     </fieldPermissions>
     <fieldPermissions>
         <field>Prompt_Configuration__c.Modelo_IA__c</field>
+        <editable>true</editable>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <field>Prompt_Configuration__c.Provedor_IA__c</field>
         <editable>true</editable>
         <readable>true</readable>
     </fieldPermissions>

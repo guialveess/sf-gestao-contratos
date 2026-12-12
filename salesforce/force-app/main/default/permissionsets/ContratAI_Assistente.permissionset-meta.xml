@@ -23,6 +23,10 @@
     <label>Acesso ContratAI - Assistente</label>
     <description>Perfil Assistente: acesso completo aos contratos, aos assistentes de IA (analise e criacao) e a assinatura digital, mas SEM acesso a Prompt Configuration nem a Log de Integracao IA (reservados ao administrador).</description>
     <externalCredentialPrincipalAccesses>
+        <externalCredentialPrincipal>OpenAI-OpenAIPrincipal</externalCredentialPrincipal>
+        <enabled>true</enabled>
+    </externalCredentialPrincipalAccesses>
+    <externalCredentialPrincipalAccesses>
         <externalCredentialPrincipal>OpenRouter-OpenRouterPrincipal</externalCredentialPrincipal>
         <enabled>true</enabled>
     </externalCredentialPrincipalAccesses>
@@ -36,6 +40,10 @@
     </recordTypeVisibilities>
     <recordTypeVisibilities>
         <recordType>Contrato_de_Servico__c.Corporativo</recordType>
+        <visible>true</visible>
+    </recordTypeVisibilities>
+    <recordTypeVisibilities>
+        <recordType>Contrato_de_Servico__c.Temporario</recordType>
         <visible>true</visible>
     </recordTypeVisibilities>
     <tabSettings>

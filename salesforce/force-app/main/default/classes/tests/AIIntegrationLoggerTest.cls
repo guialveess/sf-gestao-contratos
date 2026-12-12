@@ -25,7 +25,7 @@ private class AIIntegrationLoggerTest {
 
     @isTest
     static void successLogStoresCallMetrics() {
-        OpenRouterService.CompletionResult call = new OpenRouterService.CompletionResult();
+        AICompletionService.CompletionResult call = new AICompletionService.CompletionResult();
         call.content = '{"ok": true}';
         call.durationMs = 150;
         call.promptTokens = 10;

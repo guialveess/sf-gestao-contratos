@@ -12,7 +12,7 @@ public with sharing class AIIntegrationLogger {
         Id promptConfigurationId,
         String model,
         String origin,
-        OpenRouterService.CompletionResult call
+        AICompletionService.CompletionResult call
     ) {
         Log_Integracao_IA__c log = new Log_Integracao_IA__c(
             Contrato__c = contractId,

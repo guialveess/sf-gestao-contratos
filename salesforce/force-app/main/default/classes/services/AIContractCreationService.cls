@@ -18,7 +18,12 @@ public with sharing class AIContractCreationService {
 
     private static final String PROMPT_NAME = 'Criacao_Contrato_Assistida';
     private static final String DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
-    private static final Set<String> VALID_CONTRACT_TYPES = new Set<String>{ 'Anual', 'Bienal', 'Corporativo' };
+    private static final Map<String, String> RECORD_TYPE_BY_CONTRACT_TYPE = new Map<String, String>{
+        'Anual' => 'Anual',
+        'Bienal' => 'Bienal',
+        'Corporativo' => 'Corporativo',
+        'Temporário' => 'Temporario'
+    };
     private static final Integer MAX_SUBJECT_LENGTH = 255;
     private static final String STATUS_ACTIVE = 'Ativo';
 
@@ -51,7 +56,7 @@ public with sharing class AIContractCreationService {
         String model = String.isNotBlank(config.Modelo_IA__c) ? config.Modelo_IA__c : DEFAULT_MODEL;
 
         try {
-            OpenRouterService.CompletionResult completion = OpenRouterService.complete(model, fullPrompt);
+            AICompletionService.CompletionResult completion = AICompletionService.complete(config.Provedor_IA__c, model, fullPrompt);
             AIContractCreationService.ContractSuggestion suggestion = parseResponse(completion.content, customers);
             suggestion.logId = AIIntegrationLogger.logSuccess(null, config.Id, model, AIIntegrationLogger.ORIGIN_MANUAL, completion);
             return suggestion;
@@ -133,13 +138,23 @@ public with sharing class AIContractCreationService {
     }
 
     private static AIContractCreationService.ContractSuggestion parseResponse(String rawResponse, List<Account> customers) {
-        String jsonText = OpenRouterService.extractJsonObject(rawResponse);
+        String jsonText = AICompletionService.extractJsonObject(rawResponse);
         Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(jsonText);
 
         AIContractCreationService.ContractSuggestion suggestion = new AIContractCreationService.ContractSuggestion();
+        String customerName = (String) parsed.get('cliente_nome');
+        String notes = (String) parsed.get('observacao');
         Id customerId = findListedCustomerId((String) parsed.get('cliente_id'), customers);
+        if (customerId == null) {
+            Account matched = findCustomerByName(customerName, customers);
+            if (matched != null) {
+                customerId = matched.Id;
+                customerName = matched.Name;
+                notes = removeCustomerNotes(notes);
+            }
+        }
         suggestion.customerId = customerId;
-        suggestion.customerName = (String) parsed.get('cliente_nome');
+        suggestion.customerName = customerName;
         suggestion.customerFound = customerId != null;
         suggestion.subject = truncateSubject((String) parsed.get('objeto_do_contrato'));
         Decimal suggestedValue = toDecimal(parsed.get('valor_mensal'));
@@ -148,7 +163,7 @@ public with sharing class AIContractCreationService {
         suggestion.autoRenewal = parsed.get('renovacao_automatica') == true;
         suggestion.startDate = (String) parsed.get('data_de_inicio');
         suggestion.endDate = (String) parsed.get('data_de_termino');
-        suggestion.notes = (String) parsed.get('observacao');
+        suggestion.notes = notes;
         return suggestion;
     }
 
@@ -169,6 +184,49 @@ public with sharing class AIContractCreationService {
         return null;
     }
 
+    private static Account findCustomerByName(String name, List<Account> customers) {
+        Set<String> wantedTokens = significantTokens(name);
+        if (wantedTokens.isEmpty()) {
+            return null;
+        }
+        Account match;
+        for (Account account : customers) {
+            if (significantTokens(account.Name).containsAll(wantedTokens)) {
+                if (match != null) {
+                    return null;
+                }
+                match = account;
+            }
+        }
+        return match;
+    }
+
+    private static Set<String> significantTokens(String text) {
+        Set<String> tokens = new Set<String>();
+        if (String.isBlank(text)) {
+            return tokens;
+        }
+        for (String token : withoutAccents(text).toLowerCase().split('[^a-z0-9]+')) {
+            if (token.length() >= 3) {
+                tokens.add(token);
+            }
+        }
+        return tokens;
+    }
+
+    private static String removeCustomerNotes(String notes) {
+        if (String.isBlank(notes)) {
+            return notes;
+        }
+        List<String> kept = new List<String>();
+        for (String item : notes.split(';')) {
+            if (String.isNotBlank(item) && !item.toLowerCase().contains('cliente')) {
+                kept.add(item.trim());
+            }
+        }
+        return String.join(kept, '; ');
+    }
+
     private static Decimal toDecimal(Object value) {
         if (value == null) {
             return null;
@@ -184,23 +242,32 @@ public with sharing class AIContractCreationService {
         if (String.isBlank(contractType)) {
             return null;
         }
-        String candidate = contractType.trim();
-        for (String validValue : VALID_CONTRACT_TYPES) {
-            if (validValue.equalsIgnoreCase(candidate)) {
+        String candidate = withoutAccents(contractType.trim());
+        for (String validValue : RECORD_TYPE_BY_CONTRACT_TYPE.keySet()) {
+            if (withoutAccents(validValue).equalsIgnoreCase(candidate)) {
                 return validValue;
             }
         }
         return null;
     }
 
+    private static String withoutAccents(String text) {
+        return text.replace('á', 'a').replace('Á', 'A').replace('é', 'e').replace('É', 'E')
+            .replace('í', 'i').replace('Í', 'I').replace('ó', 'o').replace('Ó', 'O')
+            .replace('ú', 'u').replace('Ú', 'U').replace('ã', 'a').replace('Ã', 'A')
+            .replace('õ', 'o').replace('Õ', 'O').replace('â', 'a').replace('Â', 'A').replace('ê', 'e').replace('Ê', 'E')
+            .replace('ô', 'o').replace('Ô', 'O').replace('ç', 'c').replace('Ç', 'C');
+    }
+
     private static Id findRecordTypeId(String contractType) {
         if (String.isBlank(contractType)) {
             return null;
         }
+        String developerName = RECORD_TYPE_BY_CONTRACT_TYPE.get(contractType);
         Map<String, Schema.RecordTypeInfo> recordTypes =
             Contrato_de_Servico__c.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName();
-        if (recordTypes.containsKey(contractType)) {
-            return recordTypes.get(contractType).getRecordTypeId();
+        if (developerName != null && recordTypes.containsKey(developerName)) {
+            return recordTypes.get(developerName).getRecordTypeId();
         }
         return null;
     }

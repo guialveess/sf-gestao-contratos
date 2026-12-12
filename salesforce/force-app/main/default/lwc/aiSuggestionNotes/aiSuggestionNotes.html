@@ -1,0 +1,30 @@
+<template>
+    <div class="notes-panel">
+        <div class="notes-header">
+            <div class="notes-title">
+                <lightning-icon icon-name="utility:einstein" size="x-small" class="notes-title-icon"></lightning-icon>
+                <span>Pontos de atenção da IA</span>
+                <span class="count-badge">{countLabel}</span>
+            </div>
+            <lightning-button-icon
+                icon-name="utility:close"
+                variant="bare"
+                size="small"
+                alternative-text="Fechar aviso"
+                title="Fechar aviso"
+                onclick={handleDismiss}>
+            </lightning-button-icon>
+        </div>
+
+        <ul class="notes-list">
+            <template for:each={items} for:item="item">
+                <li key={item.key} class="note-chip">
+                    <lightning-icon icon-name="utility:warning" size="xx-small" class="note-icon"></lightning-icon>
+                    <span>{item.text}</span>
+                </li>
+            </template>
+        </ul>
+
+        <p class="notes-hint">Gerado no momento da sugestão. Se já ajustou os campos abaixo, pode fechar.</p>
+    </div>
+</template>

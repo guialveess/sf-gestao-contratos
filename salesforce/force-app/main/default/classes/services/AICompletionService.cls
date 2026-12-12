@@ -1,6 +1,6 @@
-public with sharing class OpenRouterService {
+public with sharing class AICompletionService {
 
-    public class OpenRouterException extends Exception {}
+    public class AICompletionException extends Exception {}
 
     public class CompletionResult {
         public String content;
@@ -10,16 +10,29 @@ public with sharing class OpenRouterService {
         public Integer durationMs;
     }
 
-    private static final String NAMED_CREDENTIAL_PATH = 'callout:OpenRouter/api/v1/chat/completions';
+    public static final String PROVIDER_OPENROUTER = 'OpenRouter';
+    public static final String PROVIDER_OPENAI = 'OpenAI';
 
-    public static CompletionResult complete(String model, String prompt) {
+    private static final Map<String, String> ENDPOINT_BY_PROVIDER = new Map<String, String>{
+        PROVIDER_OPENROUTER => 'callout:OpenRouter/api/v1/chat/completions',
+        PROVIDER_OPENAI => 'callout:OpenAI/v1/chat/completions'
+    };
+    private static final Integer REQUEST_TIMEOUT_MS = 60000;
+
+    public static CompletionResult complete(String provider, String model, String prompt) {
+        String resolvedProvider = String.isBlank(provider) ? PROVIDER_OPENROUTER : provider;
+        String endpoint = ENDPOINT_BY_PROVIDER.get(resolvedProvider);
+        if (endpoint == null) {
+            throw new AICompletionException('Provedor de IA não suportado: ' + resolvedProvider);
+        }
+
         Long startedAt = System.currentTimeMillis();
 
         HttpRequest req = new HttpRequest();
-        req.setEndpoint(NAMED_CREDENTIAL_PATH);
+        req.setEndpoint(endpoint);
         req.setMethod('POST');
         req.setHeader('Content-Type', 'application/json');
-        req.setTimeout(60000);
+        req.setTimeout(REQUEST_TIMEOUT_MS);
 
         Map<String, Object> body = new Map<String, Object>{
             'model' => model,
@@ -38,15 +51,15 @@ public with sharing class OpenRouterService {
         Integer durationMs = Integer.valueOf(System.currentTimeMillis() - startedAt);
 
         if (res.getStatusCode() != 200) {
-            throw new OpenRouterException(
-                'OpenRouter retornou status ' + res.getStatusCode() + ': ' + res.getBody()
+            throw new AICompletionException(
+                resolvedProvider + ' retornou status ' + res.getStatusCode() + ': ' + res.getBody()
             );
         }
 
         Map<String, Object> responseBody = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
         List<Object> choices = (List<Object>) responseBody.get('choices');
         if (choices == null || choices.isEmpty()) {
-            throw new OpenRouterException('Resposta da IA sem "choices": ' + res.getBody());
+            throw new AICompletionException('Resposta da IA sem "choices": ' + res.getBody());
         }
         Map<String, Object> firstChoice = (Map<String, Object>) choices[0];
         Map<String, Object> message = (Map<String, Object>) firstChoice.get('message');
@@ -69,7 +82,7 @@ public with sharing class OpenRouterService {
         Integer start = text == null ? -1 : text.indexOf('{');
         Integer finish = text == null ? -1 : text.lastIndexOf('}');
         if (start == -1 || finish < start) {
-            throw new OpenRouterException('Resposta da IA não contém um JSON válido.');
+            throw new AICompletionException('Resposta da IA não contém um JSON válido.');
         }
         return text.substring(start, finish + 1);
     }

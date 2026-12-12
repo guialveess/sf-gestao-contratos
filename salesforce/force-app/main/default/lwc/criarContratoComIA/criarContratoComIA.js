@@ -16,7 +16,8 @@ export default class AIContractCreator extends LightningElement {
     contractTypeOptions = [
         { label: 'Anual', value: 'Anual' },
         { label: 'Bienal', value: 'Bienal' },
-        { label: 'Corporativo', value: 'Corporativo' }
+        { label: 'Corporativo', value: 'Corporativo' },
+        { label: 'Temporário', value: 'Temporário' }
     ];
 
     @wire(listAvailableCustomers)
