@@ -51,7 +51,7 @@ public with sharing class AIContractCreationService {
         String model = String.isNotBlank(config.Modelo_IA__c) ? config.Modelo_IA__c : DEFAULT_MODEL;
 
         try {
-            OpenRouterService.CompletionResult completion = OpenRouterService.complete(model, fullPrompt);
+            AICompletionService.CompletionResult completion = AICompletionService.complete(config.Provedor_IA__c, model, fullPrompt);
             AIContractCreationService.ContractSuggestion suggestion = parseResponse(completion.content, customers);
             suggestion.logId = AIIntegrationLogger.logSuccess(null, config.Id, model, AIIntegrationLogger.ORIGIN_MANUAL, completion);
             return suggestion;
@@ -133,7 +133,7 @@ public with sharing class AIContractCreationService {
     }
 
     private static AIContractCreationService.ContractSuggestion parseResponse(String rawResponse, List<Account> customers) {
-        String jsonText = OpenRouterService.extractJsonObject(rawResponse);
+        String jsonText = AICompletionService.extractJsonObject(rawResponse);
         Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(jsonText);
 
         AIContractCreationService.ContractSuggestion suggestion = new AIContractCreationService.ContractSuggestion();

@@ -25,7 +25,7 @@ public with sharing class ContractRiskAnalysisService {
         String model = String.isNotBlank(config.Modelo_IA__c) ? config.Modelo_IA__c : DEFAULT_MODEL;
 
         try {
-            OpenRouterService.CompletionResult completion = OpenRouterService.complete(model, fullPrompt);
+            AICompletionService.CompletionResult completion = AICompletionService.complete(config.Provedor_IA__c, model, fullPrompt);
             AnalysisResult result = parseResponse(completion.content);
 
             updateContract(contract, result);
@@ -66,7 +66,7 @@ public with sharing class ContractRiskAnalysisService {
     private static AnalysisResult parseResponse(String rawResponse) {
         AnalysisResult result = new AnalysisResult();
         try {
-            String jsonText = OpenRouterService.extractJsonObject(rawResponse);
+            String jsonText = AICompletionService.extractJsonObject(rawResponse);
             Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(jsonText);
             result.risk = normalizeRisk((String) parsed.get('risco'));
             result.recommendation = (String) parsed.get('recomendacao');

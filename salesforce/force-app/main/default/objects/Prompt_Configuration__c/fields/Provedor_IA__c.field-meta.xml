@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Provedor_IA__c</fullName>
+    <externalId>false</externalId>
+    <inlineHelpText>Provedor que atende este prompt. O Modelo de IA precisa ser um modelo desse provedor (ex.: nvidia/nemotron-3.5-lightning:free na OpenRouter, gpt-4.1-mini na OpenAI).</inlineHelpText>
+    <label>Provedor de IA</label>
+    <required>false</required>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>OpenRouter</fullName>
+                <default>true</default>
+                <label>OpenRouter</label>
+            </value>
+            <value>
+                <fullName>OpenAI</fullName>
+                <default>false</default>
+                <label>OpenAI</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>
