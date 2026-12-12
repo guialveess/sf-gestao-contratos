@@ -18,7 +18,7 @@ O **ContratAI** é um app Salesforce para controlar contratos de serviço, aditi
 
 ## Onde a IA entra (MVP "AI-Powered")
 
-Integração real com a [OpenRouter API](https://openrouter.ai/) (modelo usado: `nvidia/nemotron-3.5-lightning:free`), chamada diretamente do Apex via Named Credential — sem chave de API em nenhum arquivo do repositório (ver [Configuração](#configuração-chaves-de-api-e-variáveis-de-ambiente)).
+Integração real com LLM, chamada diretamente do Apex via Named Credential — sem chave de API em nenhum arquivo do repositório (ver [Configuração](#configuração-chaves-de-api-e-variáveis-de-ambiente)). O provedor é configurável por prompt, sem deploy, pelo campo **Provedor de IA** do `Prompt_Configuration__c`: [OpenAI](https://platform.openai.com/) (modelo em uso: `gpt-4o-mini`) ou [OpenRouter](https://openrouter.ai/) (ex.: `nvidia/nemotron-3.5-lightning:free`, gratuito).
 
 | Funcionalidade | O que faz | Onde está |
 |---|---|---|
@@ -79,7 +79,7 @@ Toda chamada à IA (sucesso ou falha) é logada em `Log_Integracao_IA__c`, com m
 - **~3.370 tokens em média por chamada** (prompt + resposta)
 - **~19 segundos de duração média** por análise
 
-O modelo usado em desenvolvimento (`nvidia/nemotron-3.5-lightning:free`) é gratuito na OpenRouter, então o custo direto hoje é zero — mas o objeto já está pronto para medir custo real caso o time migre para um modelo pago: bastaria aplicar o preço por token do modelo escolhido sobre o volume de tokens já registrado para estimar o custo mensal em escala de produção, e comparar com o ganho de tempo da equipe comercial ao não precisar analisar cada contrato manualmente.
+Medição real a partir desses logs: com o modelo gratuito da OpenRouter (`nvidia/nemotron-3.5-lightning:free`), a análise de risco levava em média **15,9 s** e a criação de contrato **43,3 s** (chegando a 1min41). Com a OpenAI (`gpt-4o-mini`), as mesmas operações ficaram entre **1,9 s e 3,7 s**. O modelo gratuito continua disponível pelo campo Provedor de IA, e o objeto já está pronto para medir custo real do modelo pago: bastaria aplicar o preço por token do modelo escolhido sobre o volume de tokens já registrado para estimar o custo mensal em escala de produção, e comparar com o ganho de tempo da equipe comercial ao não precisar analisar cada contrato manualmente.
 
 ## Limites e qualidade
 
@@ -108,7 +108,7 @@ sf-gestao-contratos/
 │       ├── objects/                      # 9 objetos customizados (negócio + suporte de IA)
 │       ├── classes/
 │       │   ├── controllers/              # métodos @AuraEnabled chamados pelos LWCs
-│       │   ├── services/                 # regras de negócio e integrações (OpenRouter, Rubrica)
+│       │   ├── services/                 # regras de negócio e integrações (OpenAI/OpenRouter, Rubrica)
 │       │   ├── selectors/                # consultas reutilizáveis
 │       │   ├── handlers/                 # lógica do trigger de Contrato de Serviço
 │       │   ├── async/                    # Batch de análise de risco
@@ -123,7 +123,11 @@ sf-gestao-contratos/
 
 ## Configuração: chaves de API e variáveis de ambiente
 
-**Nenhuma chave de API fica neste repositório nem em nenhum arquivo versionado.** A integração usa um External Credential + Named Credential do Salesforce, configurados apenas pela UI de Setup:
+**Nenhuma chave de API fica neste repositório nem em nenhum arquivo versionado.** As integrações de IA usam External Credential + Named Credential do Salesforce.
+
+**OpenAI** (credenciais já versionadas em `externalCredentials/OpenAI` e `namedCredentials/OpenAI`): depois do deploy, falta só cadastrar a chave em **Setup → Named Credentials → External Credentials → OpenAI → Principal `OpenAIPrincipal` → Authentication Parameters → Add**, com nome `ApiKey` e o valor da chave. O acesso ao principal já vem nos Permission Sets `ContratAI_Access` e `ContratAI_Assistente`.
+
+**OpenRouter** (configurada apenas pela UI de Setup):
 
 1. **Setup → Named Credentials → External Credentials → New** → protocolo "Custom", nome `OpenRouter`.
 2. Em **Principals**, crie um Principal e adicione um **Authentication Parameter** (nome livre, ex. `ApiKey`) com o valor sendo a sua chave da OpenRouter (gerada em [openrouter.ai](https://openrouter.ai) após criar conta) — esse valor nunca aparece em texto depois de salvo.
@@ -159,11 +163,12 @@ Depois disso, configure a Named Credential (passo anterior) e importe os dados d
 | `ServiceContractTriggerHandlerTest` | Geração automática de Histórico Contratual em criação, mudança de status, valor, data e cancelamento |
 | `ContractRiskAnalysisBatchTest` | Análise de risco automática em lote (uma transação por contrato), inclusive quando a IA falha |
 | `RubricaIntegrationServiceTest` | Assinatura digital com sucesso, validações (signatário, contrato já assinado) e falha da API registrada no contrato e no histórico |
+| `AICompletionServiceTest` | Roteamento da chamada de IA para o provedor configurado (OpenAI ou OpenRouter) |
 | `AIIntegrationLoggerTest` | Log de falha de IA sobrevive ao rollback da transação (via Platform Event) |
 | `ServiceContractValidationRulesTest` | Regra de validação de datas do contrato |
 | `ContractHistoryControllerTest` | Leitura ordenada do histórico de um contrato |
 
-44 testes, cobertura de ~90% nas classes Apex.
+47 testes, cobertura de ~90% nas classes Apex.
 
 Residência em Software & IA — CESAR + Capgemini + Porto Digital, 2026.2.
 

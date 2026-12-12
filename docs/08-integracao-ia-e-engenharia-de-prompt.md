@@ -4,10 +4,10 @@
 
 ## Serviço de IA utilizado
 
-- **Provedor**: [OpenRouter](https://openrouter.ai/) — gateway que expõe diversos modelos de LLM (incluindo opções gratuitas) por uma API única no padrão OpenAI (`chat/completions`).
-- **Modelo em uso**: `nvidia/nemotron-3.5-lightning:free`. Escolhido por ser gratuito (viável para desenvolvimento/demo) e por responder de forma consistente em JSON estruturado quando instruído.
+- **Provedor**: configurável por prompt pelo campo `Provedor_IA__c` do `Prompt_Configuration__c` — [OpenAI](https://platform.openai.com/) ou [OpenRouter](https://openrouter.ai/) (gateway com diversos modelos, incluindo gratuitos). Os dois usam a mesma API no padrão `chat/completions`.
+- **Modelo em uso**: `gpt-4o-mini` (OpenAI). Durante o desenvolvimento usamos `nvidia/nemotron-3.5-lightning:free` (OpenRouter), gratuito, mas lento: média de 15,9 s na análise de risco e 43,3 s na criação de contrato. Com o `gpt-4o-mini`, as mesmas operações ficaram entre 1,9 s e 3,7 s.
 - **Transporte**: Named Credential + External Credential do Salesforce (autenticação "Custom", header `Authorization: Bearer <chave>` injetado via fórmula, sem a chave aparecer em nenhum metadado ou log). Ver guia de configuração no [README](../README.md#configuração-chaves-de-api-e-variáveis-de-ambiente).
-- **Camada de chamada**: `OpenRouterService.cls` — classe única que monta o corpo da requisição, faz o callout (`Http`/`HttpRequest`) e extrai `choices[0].message.content` + `usage` (tokens) da resposta. Toda a lógica de negócio (os dois recursos de IA) chama essa mesma classe, nunca a API diretamente.
+- **Camada de chamada**: `AICompletionService.cls` — classe única que monta o corpo da requisição, faz o callout (`Http`/`HttpRequest`) e extrai `choices[0].message.content` + `usage` (tokens) da resposta. Toda a lógica de negócio (os dois recursos de IA) chama essa mesma classe, nunca a API diretamente.
 
 ## Arquitetura da integração
 
@@ -19,7 +19,7 @@ ContractRiskAnalysisService.cls  /  AIContractCreationService.cls
         │  busca o prompt ativo (Prompt_Configuration__c)
         │  monta o prompt final = template + contexto do registro
         ▼
-OpenRouterService.cls  ──callout:OpenRouter──▶  OpenRouter API (nvidia/nemotron-3.5-lightning:free)
+AICompletionService.cls  ──callout:OpenAI ou callout:OpenRouter──▶  API chat/completions (gpt-4o-mini)
         │
         │  resposta (JSON em texto + usage.tokens)
         ▼
