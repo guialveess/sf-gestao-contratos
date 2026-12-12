@@ -20,7 +20,7 @@ erDiagram
         date Data_de_Termino
         currency Valor_Mensal
         picklist Status
-        recordtype Record_Type "Anual, Bienal, Corporativo"
+        recordtype Record_Type "Anual, Bienal, Corporativo, Temporário"
         lookup Responsavel_Comercial
         checkbox Renovacao_Automatica
         formula Dias_para_Vencimento

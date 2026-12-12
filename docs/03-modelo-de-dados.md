@@ -15,7 +15,7 @@
 | Valor Mensal | Currency | |
 | Valor Total do Contrato | Currency | pode virar Roll-Up de Aditivos |
 | Status | Picklist: Ativo, Em Renovação, Encerrado, Cancelado, Suspenso | |
-| Record Type | Anual / Bienal / Corporativo | conforme requisito de Record Types |
+| Record Type | Anual / Bienal / Corporativo / Temporário | conforme requisito de Record Types; Temporário cobre prazos definidos menores que 12 meses |
 | Responsável Comercial | Lookup (User) | |
 | Renovação Automática | Checkbox | |
 | Dias para Vencimento | Fórmula (Data de Término − HOJE()) | atende requisito de campo fórmula |

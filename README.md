@@ -18,7 +18,7 @@ O **ContratAI** é um app Salesforce para controlar contratos de serviço, aditi
 
 ## Onde a IA entra (MVP "AI-Powered")
 
-Integração real com LLM, chamada diretamente do Apex via Named Credential — sem chave de API em nenhum arquivo do repositório (ver [Configuração](#configuração-chaves-de-api-e-variáveis-de-ambiente)). O provedor é configurável por prompt, sem deploy, pelo campo **Provedor de IA** do `Prompt_Configuration__c`: [OpenAI](https://platform.openai.com/) (modelo em uso: `gpt-4o-mini`) ou [OpenRouter](https://openrouter.ai/) (ex.: `nvidia/nemotron-3.5-lightning:free`, gratuito).
+Integração real com LLM, chamada diretamente do Apex via Named Credential — sem chave de API em nenhum arquivo do repositório (ver [Configuração](#configuração-chaves-de-api-e-variáveis-de-ambiente)). O provedor é configurável por prompt, sem deploy, pelo campo **Provedor de IA** do `Prompt_Configuration__c`: [OpenAI](https://platform.openai.com/) (modelo em uso: `gpt-4.1-mini`) ou [OpenRouter](https://openrouter.ai/) (ex.: `nvidia/nemotron-3.5-lightning:free`, gratuito).
 
 | Funcionalidade | O que faz | Onde está |
 |---|---|---|
@@ -67,7 +67,7 @@ Ou seja, a IA ajudou tanto *a construir* o ContratAI quanto *dentro* do ContratA
 ## Exemplos de prompts que falharam (e como foram ajustados)
 
 1. **Cliente/valor ausentes só eram parcialmente sinalizados.** Na primeira versão do prompt de "Criar Contrato com IA", pedir um contrato sem informar o cliente fazia a IA preencher o resto normalmente e mencionar a ausência do cliente só de forma solta no texto — o operador só percebia o problema depois de tentar salvar. Ajuste: o prompt passou a exigir que **todas** as informações faltantes sejam listadas juntas em um campo de observação dedicado, exibido como aviso na tela antes de qualquer gravação.
-2. **Contrato sazonal forçado em Record Type anual.** Ao pedir um "contrato temporário de 3 meses para cobertura de evento", a IA sugeriu Tipo de Contrato "Anual" (único valor que "parecia" mais próximo) e uma data de término de 12 meses, por não ter um Record Type que representasse contratos de curta duração. Ajuste: o prompt passou a instruir a IA a calcular uma data de término realista com base no que foi pedido (não forçar 12 meses) e a sinalizar explicitamente essa limitação do modelo de dados atual na observação exibida ao usuário, em vez de simplesmente inventar um valor.
+2. **Contrato sazonal forçado em Record Type anual.** Ao pedir um "contrato temporário de 3 meses para cobertura de evento", a IA sugeriu Tipo de Contrato "Anual" (único valor que "parecia" mais próximo) e uma data de término de 12 meses, por não ter um Record Type que representasse contratos de curta duração. Ajuste: o prompt passou a instruir a IA a calcular uma data de término realista com base no que foi pedido (não forçar 12 meses) e a sinalizar explicitamente essa limitação do modelo de dados atual na observação exibida ao usuário, em vez de simplesmente inventar um valor. Depois, a limitação foi resolvida na origem: o Contrato de Serviço ganhou o Record Type **Temporário**, para prazos definidos menores que 12 meses, e o prompt passou a usá-lo.
 
 Essa validação foi feita manualmente, comparando a saída da IA com o que um humano preencheria no mesmo cenário, antes de qualquer gravação em definitivo (o fluxo sempre exige revisão humana antes de persistir o registro).
 
@@ -79,7 +79,7 @@ Toda chamada à IA (sucesso ou falha) é logada em `Log_Integracao_IA__c`, com m
 - **~3.370 tokens em média por chamada** (prompt + resposta)
 - **~19 segundos de duração média** por análise
 
-Medição real a partir desses logs: com o modelo gratuito da OpenRouter (`nvidia/nemotron-3.5-lightning:free`), a análise de risco levava em média **15,9 s** e a criação de contrato **43,3 s** (chegando a 1min41). Com a OpenAI (`gpt-4o-mini`), as mesmas operações ficaram entre **1,9 s e 3,7 s**. O modelo gratuito continua disponível pelo campo Provedor de IA, e o objeto já está pronto para medir custo real do modelo pago: bastaria aplicar o preço por token do modelo escolhido sobre o volume de tokens já registrado para estimar o custo mensal em escala de produção, e comparar com o ganho de tempo da equipe comercial ao não precisar analisar cada contrato manualmente.
+Medição real a partir desses logs: com o modelo gratuito da OpenRouter (`nvidia/nemotron-3.5-lightning:free`), a análise de risco levava em média **15,9 s** e a criação de contrato **43,3 s** (chegando a 1min41). Com a OpenAI (`gpt-4.1-mini`), as mesmas operações ficaram entre **1,3 s e 3,6 s** (com um pico isolado de 6,4 s). O `gpt-4o-mini` foi um pouco mais rápido, mas ignorava regras do prompt (prazos e datas pedidos) e copiava o exemplo de observação, então ficamos com o `gpt-4.1-mini`. O modelo gratuito continua disponível pelo campo Provedor de IA, e o objeto já está pronto para medir custo real do modelo pago: bastaria aplicar o preço por token do modelo escolhido sobre o volume de tokens já registrado para estimar o custo mensal em escala de produção, e comparar com o ganho de tempo da equipe comercial ao não precisar analisar cada contrato manualmente.
 
 ## Limites e qualidade
 
@@ -158,7 +158,7 @@ Depois disso, configure a Named Credential (passo anterior) e importe os dados d
 | Classe de teste | Cobre |
 |---|---|
 | `ContractRiskAnalysisServiceTest` | Análise de IA com sucesso, risco repetido (ainda assim gera histórico), falha de callout e controller do botão "Analisar com IA" |
-| `AIContractCreationServiceTest` | Criação de contrato com IA, truncamento do objeto, valor em formato pt-BR e mensagens de erro que chegam ao LWC |
+| `AIContractCreationServiceTest` | Criação de contrato com IA, truncamento do objeto, valor em formato pt-BR, tipo Temporário e mensagens de erro que chegam ao LWC |
 | `AssistantPermissionSetTest` | Perfil restrito acessa Contratos mas **não** acessa Prompt Configuration nem Log de IA, não consegue excluir, e ainda assim consegue usar a criação de contrato com IA e a assinatura digital |
 | `ServiceContractTriggerHandlerTest` | Geração automática de Histórico Contratual em criação, mudança de status, valor, data e cancelamento |
 | `ContractRiskAnalysisBatchTest` | Análise de risco automática em lote (uma transação por contrato), inclusive quando a IA falha |
@@ -168,7 +168,7 @@ Depois disso, configure a Named Credential (passo anterior) e importe os dados d
 | `ServiceContractValidationRulesTest` | Regra de validação de datas do contrato |
 | `ContractHistoryControllerTest` | Leitura ordenada do histórico de um contrato |
 
-47 testes, cobertura de ~90% nas classes Apex.
+49 testes, cobertura de ~90% nas classes Apex.
 
 Residência em Software & IA — CESAR + Capgemini + Porto Digital, 2026.2.
 

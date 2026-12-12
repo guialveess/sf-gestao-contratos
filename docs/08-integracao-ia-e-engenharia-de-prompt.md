@@ -5,7 +5,7 @@
 ## Serviço de IA utilizado
 
 - **Provedor**: configurável por prompt pelo campo `Provedor_IA__c` do `Prompt_Configuration__c` — [OpenAI](https://platform.openai.com/) ou [OpenRouter](https://openrouter.ai/) (gateway com diversos modelos, incluindo gratuitos). Os dois usam a mesma API no padrão `chat/completions`.
-- **Modelo em uso**: `gpt-4o-mini` (OpenAI). Durante o desenvolvimento usamos `nvidia/nemotron-3.5-lightning:free` (OpenRouter), gratuito, mas lento: média de 15,9 s na análise de risco e 43,3 s na criação de contrato. Com o `gpt-4o-mini`, as mesmas operações ficaram entre 1,9 s e 3,7 s.
+- **Modelo em uso**: `gpt-4.1-mini` (OpenAI). Durante o desenvolvimento usamos `nvidia/nemotron-3.5-lightning:free` (OpenRouter), gratuito, mas lento: média de 15,9 s na análise de risco e 43,3 s na criação de contrato. Com o `gpt-4.1-mini`, as mesmas operações ficaram entre 1,3 s e 3,6 s. Testamos também o `gpt-4o-mini`, um pouco mais rápido, mas ele ignorava prazos e datas pedidos e copiava o exemplo de observação do prompt.
 - **Transporte**: Named Credential + External Credential do Salesforce (autenticação "Custom", header `Authorization: Bearer <chave>` injetado via fórmula, sem a chave aparecer em nenhum metadado ou log). Ver guia de configuração no [README](../README.md#configuração-chaves-de-api-e-variáveis-de-ambiente).
 - **Camada de chamada**: `AICompletionService.cls` — classe única que monta o corpo da requisição, faz o callout (`Http`/`HttpRequest`) e extrai `choices[0].message.content` + `usage` (tokens) da resposta. Toda a lógica de negócio (os dois recursos de IA) chama essa mesma classe, nunca a API diretamente.
 
@@ -19,7 +19,7 @@ ContractRiskAnalysisService.cls  /  AIContractCreationService.cls
         │  busca o prompt ativo (Prompt_Configuration__c)
         │  monta o prompt final = template + contexto do registro
         ▼
-AICompletionService.cls  ──callout:OpenAI ou callout:OpenRouter──▶  API chat/completions (gpt-4o-mini)
+AICompletionService.cls  ──callout:OpenAI ou callout:OpenRouter──▶  API chat/completions (gpt-4.1-mini)
         │
         │  resposta (JSON em texto + usage.tokens)
         ▼
@@ -73,51 +73,24 @@ A recomendação deve ser objetiva (1 a 3 frases) e prática, sugerindo a próxi
 - **Papel do prompt**: age como um agente de extração + validação estruturada — ele é instruído a nunca inventar dados (valor, cliente) e a sempre sinalizar lacunas em vez de preenchê-las silenciosamente. É o prompt que mais evoluiu durante o projeto (ver exemplos de falhas no [README](../README.md#exemplos-de-prompts-que-falharam-e-como-foram-ajustados)).
 
 ```text
-Você é um assistente que ajuda a criar registros de contrato de serviço a partir de uma
-descrição em linguagem natural escrita por um usuário comercial.
+Você é um assistente que ajuda a criar registros de contrato de serviço a partir de uma descrição em linguagem natural escrita por um usuário comercial.
 
-Você vai receber, nessa ordem: (1) uma lista de clientes já cadastrados no formato
-"nome | id", (2) a data de hoje, (3) o pedido do usuário em texto livre.
+Você vai receber, nessa ordem: (1) uma lista de clientes já cadastrados no formato "nome | id", (2) a data de hoje, (3) o pedido do usuário em texto livre.
 
-Sua tarefa: extrair as informações do pedido e responder SOMENTE com um JSON válido, sem
-nenhum texto antes ou depois, sem markdown, exatamente neste formato:
+Sua tarefa: extrair as informações do pedido e responder SOMENTE com um JSON válido, sem nenhum texto antes ou depois, sem markdown, exatamente neste formato:
 
-{"cliente_id": "...", "cliente_nome": "...", "objeto_do_contrato": "...", "valor_mensal": 0.0,
-"tipo_contrato": "Anual", "renovacao_automatica": false, "data_de_inicio": "AAAA-MM-DD",
-"data_de_termino": "AAAA-MM-DD", "observacao": "..."}
+{"cliente_id": "...", "cliente_nome": "...", "objeto_do_contrato": "...", "valor_mensal": 0.0, "tipo_contrato": "Anual", "renovacao_automatica": false, "data_de_inicio": "AAAA-MM-DD", "data_de_termino": "AAAA-MM-DD", "observacao": "..."}
 
 Regras:
-- "cliente_id": se o pedido mencionar um cliente que corresponda (mesmo com erro de digitação
-  ou nome parcial) a algum da lista fornecida, retorne o Id exato dele (copie o Id literalmente
-  da lista, sem alterar nenhum caractere). Se não encontrar correspondência razoável, retorne null.
-- "cliente_nome": sempre preencha com o nome do cliente mencionado no pedido, mesmo que não
-  tenha sido encontrado na lista. Se o pedido não mencionar nenhum cliente, retorne null.
+- "cliente_id": se o pedido mencionar um cliente que corresponda (mesmo com erro de digitação ou nome parcial) a algum da lista fornecida, retorne o Id exato dele (copie o Id literalmente da lista, sem alterar nenhum caractere). Se não encontrar correspondência razoável, retorne null.
+- "cliente_nome": sempre preencha com o nome do cliente mencionado no pedido, mesmo que não tenha sido encontrado na lista. Se o pedido não mencionar nenhum cliente, retorne null.
 - "objeto_do_contrato": um resumo curto (poucas palavras) do que está sendo contratado. Limite estrito de 200 caracteres; nunca ultrapasse esse tamanho, mesmo que o pedido do usuário seja muito detalhado.
-- "valor_mensal": o valor mensal em reais, apenas o número, sem símbolo de moeda e sem
-  separador de milhar. Se o pedido não especificar valor, retorne null (nunca invente um número).
-- "tipo_contrato": deve ser exatamente um destes três valores: "Anual", "Bienal" ou
-  "Corporativo" (o sistema não possui nenhum outro tipo, nem para contratos sazonais/
-  temporários/de curto prazo). Se o pedido não especificar, infira pelo contexto (contratos
-  com órgãos públicos ou de grande porte tendem a ser "Corporativo"; o padrão quando não há
-  nenhuma pista é "Anual"). Se o pedido descrever claramente uma necessidade sazonal,
-  temporária ou de curto prazo (ex: menção a datas festivas, picos de demanda, cobertura de
-  período específico menor que um ano), use "Anual" mesmo assim (é o mais próximo disponível),
-  mas registre esse conflito na "observacao".
-- "renovacao_automatica": true somente se o pedido mencionar explicitamente renovação
-  automática, caso contrário false.
+- "valor_mensal": o valor mensal em reais, apenas o número, sem símbolo de moeda e sem separador de milhar. Se o pedido não especificar valor, retorne null (nunca invente um número).
+- "tipo_contrato": deve ser exatamente um destes quatro valores: "Anual", "Bienal", "Corporativo" ou "Temporário". Use "Temporário" quando o pedido descrever uma necessidade com prazo definido menor que 12 meses, como uma demanda sazonal (datas festivas, picos de demanda), uma obra ou um evento. Use "Bienal" quando o prazo for de 24 meses. Se o pedido não indicar o prazo, infira pelo contexto (contratos com órgãos públicos ou de grande porte tendem a ser "Corporativo"; o padrão quando não há nenhuma pista é "Anual").
+- "renovacao_automatica": true somente se o pedido mencionar explicitamente renovação automática, caso contrário false.
 - "data_de_inicio": use a data de hoje informada, a menos que o pedido especifique outra data.
-- "data_de_termino": calcule a partir da data de início, somando 12 meses para "Anual", 24
-  meses para "Bienal" e 36 meses para "Corporativo", a menos que o pedido especifique outro
-  prazo. Se o pedido descrever uma necessidade sazonal/temporária com um período implícito mais
-  curto (ex: "durante o Natal" sugere poucas semanas/meses), calcule uma data de término mais
-  realista para esse período, mesmo que o "tipo_contrato" continue sendo "Anual" por limitação
-  do sistema.
-- "observacao": liste em uma frase curta TODAS as informações importantes que faltaram ou
-  precisam de revisão manual (ex: cliente não identificado; valor mensal não informado; pedido
-  sugere contrato sazonal/temporário mas o sistema só suporta Anual/Bienal/Corporativo, revisar
-  tipo e prazo). Se mencionar mais de uma pendência, junte todas numa única frase separadas por
-  ponto e vírgula. Deixe em branco (string vazia) apenas se nenhuma informação importante
-  estiver faltando.
+- "data_de_termino": calcule a partir da data de início, somando 12 meses para "Anual", 24 meses para "Bienal" e 36 meses para "Corporativo", a menos que o pedido especifique outro prazo. Para "Temporário", use o prazo do pedido; se ele estiver apenas implícito (por exemplo, uma data festiva), estime um término realista para esse período.
+- "observacao": liste apenas o que exige revisão humana: um cliente que não está na lista, um valor mensal não informado, ou uma data ou prazo que o pedido não deu e você precisou estimar. Não mencione o que foi informado no pedido, nem o nome do cliente quando ele foi encontrado na lista. Use uma frase curta, começando com letra maiúscula, com as pendências separadas por ponto e vírgula. Se não houver nenhuma pendência, retorne string vazia.
 ```
 
 ## Validação da saída da IA (guard-rails)
