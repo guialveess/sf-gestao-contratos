@@ -142,9 +142,19 @@ public with sharing class AIContractCreationService {
         Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(jsonText);
 
         AIContractCreationService.ContractSuggestion suggestion = new AIContractCreationService.ContractSuggestion();
+        String customerName = (String) parsed.get('cliente_nome');
+        String notes = (String) parsed.get('observacao');
         Id customerId = findListedCustomerId((String) parsed.get('cliente_id'), customers);
+        if (customerId == null) {
+            Account matched = findCustomerByName(customerName, customers);
+            if (matched != null) {
+                customerId = matched.Id;
+                customerName = matched.Name;
+                notes = removeCustomerNotes(notes);
+            }
+        }
         suggestion.customerId = customerId;
-        suggestion.customerName = (String) parsed.get('cliente_nome');
+        suggestion.customerName = customerName;
         suggestion.customerFound = customerId != null;
         suggestion.subject = truncateSubject((String) parsed.get('objeto_do_contrato'));
         Decimal suggestedValue = toDecimal(parsed.get('valor_mensal'));
@@ -153,7 +163,7 @@ public with sharing class AIContractCreationService {
         suggestion.autoRenewal = parsed.get('renovacao_automatica') == true;
         suggestion.startDate = (String) parsed.get('data_de_inicio');
         suggestion.endDate = (String) parsed.get('data_de_termino');
-        suggestion.notes = (String) parsed.get('observacao');
+        suggestion.notes = notes;
         return suggestion;
     }
 
@@ -172,6 +182,49 @@ public with sharing class AIContractCreationService {
             return null;
         }
         return null;
+    }
+
+    private static Account findCustomerByName(String name, List<Account> customers) {
+        Set<String> wantedTokens = significantTokens(name);
+        if (wantedTokens.isEmpty()) {
+            return null;
+        }
+        Account match;
+        for (Account account : customers) {
+            if (significantTokens(account.Name).containsAll(wantedTokens)) {
+                if (match != null) {
+                    return null;
+                }
+                match = account;
+            }
+        }
+        return match;
+    }
+
+    private static Set<String> significantTokens(String text) {
+        Set<String> tokens = new Set<String>();
+        if (String.isBlank(text)) {
+            return tokens;
+        }
+        for (String token : withoutAccents(text).toLowerCase().split('[^a-z0-9]+')) {
+            if (token.length() >= 3) {
+                tokens.add(token);
+            }
+        }
+        return tokens;
+    }
+
+    private static String removeCustomerNotes(String notes) {
+        if (String.isBlank(notes)) {
+            return notes;
+        }
+        List<String> kept = new List<String>();
+        for (String item : notes.split(';')) {
+            if (String.isNotBlank(item) && !item.toLowerCase().contains('cliente')) {
+                kept.add(item.trim());
+            }
+        }
+        return String.join(kept, '; ');
     }
 
     private static Decimal toDecimal(Object value) {
@@ -201,7 +254,9 @@ public with sharing class AIContractCreationService {
     private static String withoutAccents(String text) {
         return text.replace('á', 'a').replace('Á', 'A').replace('é', 'e').replace('É', 'E')
             .replace('í', 'i').replace('Í', 'I').replace('ó', 'o').replace('Ó', 'O')
-            .replace('ú', 'u').replace('Ú', 'U');
+            .replace('ú', 'u').replace('Ú', 'U').replace('ã', 'a').replace('Ã', 'A')
+            .replace('õ', 'o').replace('Õ', 'O').replace('â', 'a').replace('Â', 'A').replace('ê', 'e').replace('Ê', 'E')
+            .replace('ô', 'o').replace('Ô', 'O').replace('ç', 'c').replace('Ç', 'C');
     }
 
     private static Id findRecordTypeId(String contractType) {

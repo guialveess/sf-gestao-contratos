@@ -3,13 +3,19 @@ private class AIContractCreationServiceTest {
 
     private class AIResponseMock implements HttpCalloutMock {
         private final String contractType;
+        private final String customerName;
 
         AIResponseMock() {
             this('Anual');
         }
 
         AIResponseMock(String contractType) {
+            this(contractType, null);
+        }
+
+        AIResponseMock(String contractType, String customerName) {
             this.contractType = contractType;
+            this.customerName = customerName;
         }
 
         public HttpResponse respond(HttpRequest req) {
@@ -20,7 +26,7 @@ private class AIContractCreationServiceTest {
                 'choices' => new List<Object>{
                     new Map<String, Object>{
                         'message' => new Map<String, Object>{
-                            'content' => '{"cliente_id": null, "cliente_nome": null, ' +
+                            'content' => '{"cliente_id": null, "cliente_nome": ' + JSON.serialize(customerName) + ', ' +
                                 '"objeto_do_contrato": "Reforma predial para Natal", "valor_mensal": null, ' +
                                 '"tipo_contrato": "' + contractType + '", "renovacao_automatica": false, ' +
                                 '"data_de_inicio": "2026-11-29", "data_de_termino": "2026-12-31", ' +
@@ -229,5 +235,33 @@ private class AIContractCreationServiceTest {
         Test.stopTest();
 
         System.assertEquals('Temporário', suggestion.contractType);
+    }
+
+    @isTest
+    static void partialCustomerNameIsMatchedToTheRegisteredAccount() {
+        Account olinda = new Account(Name = 'Prefeitura Municipal de Olinda');
+        insert new List<Account>{ olinda, new Account(Name = 'TechNova Soluções Ltda') };
+        Test.setMock(HttpCalloutMock.class, new AIResponseMock('Temporário', 'olinda'));
+
+        Test.startTest();
+        AIContractCreationService.ContractSuggestion suggestion = AIContractCreationService.interpretRequest('Limpeza em Olinda no Carnaval.');
+        Test.stopTest();
+
+        System.assertEquals(olinda.Id, suggestion.customerId);
+        System.assertEquals('Prefeitura Municipal de Olinda', suggestion.customerName);
+        System.assert(!suggestion.notes.containsIgnoreCase('cliente'), 'The customer warning must be dropped once the customer is matched.');
+    }
+
+    @isTest
+    static void ambiguousCustomerNameIsNotMatched() {
+        insert new List<Account>{ new Account(Name = 'Prefeitura de Olinda'), new Account(Name = 'Hospital de Olinda') };
+        Test.setMock(HttpCalloutMock.class, new AIResponseMock('Anual', 'Olinda'));
+
+        Test.startTest();
+        AIContractCreationService.ContractSuggestion suggestion = AIContractCreationService.interpretRequest('Contrato em Olinda.');
+        Test.stopTest();
+
+        System.assertEquals(null, suggestion.customerId);
+        System.assertEquals(false, suggestion.customerFound);
     }
 }
