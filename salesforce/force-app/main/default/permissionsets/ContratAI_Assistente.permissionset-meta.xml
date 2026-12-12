@@ -42,6 +42,10 @@
         <recordType>Contrato_de_Servico__c.Corporativo</recordType>
         <visible>true</visible>
     </recordTypeVisibilities>
+    <recordTypeVisibilities>
+        <recordType>Contrato_de_Servico__c.Temporario</recordType>
+        <visible>true</visible>
+    </recordTypeVisibilities>
     <tabSettings>
         <tab>Contrato_de_Servico__c</tab>
         <visibility>Visible</visibility>

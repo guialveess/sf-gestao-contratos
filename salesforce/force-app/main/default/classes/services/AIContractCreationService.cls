@@ -18,7 +18,12 @@ public with sharing class AIContractCreationService {
 
     private static final String PROMPT_NAME = 'Criacao_Contrato_Assistida';
     private static final String DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
-    private static final Set<String> VALID_CONTRACT_TYPES = new Set<String>{ 'Anual', 'Bienal', 'Corporativo' };
+    private static final Map<String, String> RECORD_TYPE_BY_CONTRACT_TYPE = new Map<String, String>{
+        'Anual' => 'Anual',
+        'Bienal' => 'Bienal',
+        'Corporativo' => 'Corporativo',
+        'Temporário' => 'Temporario'
+    };
     private static final Integer MAX_SUBJECT_LENGTH = 255;
     private static final String STATUS_ACTIVE = 'Ativo';
 
@@ -184,23 +189,30 @@ public with sharing class AIContractCreationService {
         if (String.isBlank(contractType)) {
             return null;
         }
-        String candidate = contractType.trim();
-        for (String validValue : VALID_CONTRACT_TYPES) {
-            if (validValue.equalsIgnoreCase(candidate)) {
+        String candidate = withoutAccents(contractType.trim());
+        for (String validValue : RECORD_TYPE_BY_CONTRACT_TYPE.keySet()) {
+            if (withoutAccents(validValue).equalsIgnoreCase(candidate)) {
                 return validValue;
             }
         }
         return null;
     }
 
+    private static String withoutAccents(String text) {
+        return text.replace('á', 'a').replace('Á', 'A').replace('é', 'e').replace('É', 'E')
+            .replace('í', 'i').replace('Í', 'I').replace('ó', 'o').replace('Ó', 'O')
+            .replace('ú', 'u').replace('Ú', 'U');
+    }
+
     private static Id findRecordTypeId(String contractType) {
         if (String.isBlank(contractType)) {
             return null;
         }
+        String developerName = RECORD_TYPE_BY_CONTRACT_TYPE.get(contractType);
         Map<String, Schema.RecordTypeInfo> recordTypes =
             Contrato_de_Servico__c.SObjectType.getDescribe().getRecordTypeInfosByDeveloperName();
-        if (recordTypes.containsKey(contractType)) {
-            return recordTypes.get(contractType).getRecordTypeId();
+        if (developerName != null && recordTypes.containsKey(developerName)) {
+            return recordTypes.get(developerName).getRecordTypeId();
         }
         return null;
     }
