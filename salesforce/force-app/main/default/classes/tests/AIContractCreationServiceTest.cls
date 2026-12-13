@@ -168,7 +168,7 @@ private class AIContractCreationServiceTest {
         Test.startTest();
         AIContractCreationService.ContractSuggestion suggestion = AIContractCreationController.interpretRequest('Preciso de uma reforma predial pro Natal.');
         List<Account> customers = AIContractCreationController.listAvailableCustomers();
-        Id contractId = AIContractCreationController.createContract(suggestion);
+        Id contractId = AIContractCreationController.createContract(JSON.serialize(suggestion));
         Test.stopTest();
 
         System.assertEquals('Reforma predial para Natal', suggestion.subject);
@@ -203,7 +203,7 @@ private class AIContractCreationServiceTest {
         Boolean exceptionThrown = false;
         Test.startTest();
         try {
-            AIContractCreationController.createContract(input);
+            AIContractCreationController.createContract(JSON.serialize(input));
         } catch (AuraHandledException e) {
             exceptionThrown = true;
         }

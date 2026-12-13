@@ -79,7 +79,7 @@ export default class AIContractCreator extends LightningElement {
 
     handleCreate() {
         this.isCreating = true;
-        createContract({ input: this.suggestion })
+        createContract({ suggestionJson: JSON.stringify(this.suggestion) })
             .then((contractId) => {
                 this.createdContractId = contractId;
             })

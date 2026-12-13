@@ -19,8 +19,10 @@ public with sharing class AIContractCreationController {
     }
 
     @AuraEnabled
-    public static Id createContract(AIContractCreationService.ContractSuggestion input) {
+    public static Id createContract(String suggestionJson) {
         try {
+            AIContractCreationService.ContractSuggestion input = (AIContractCreationService.ContractSuggestion)
+                JSON.deserialize(suggestionJson, AIContractCreationService.ContractSuggestion.class);
             return AIContractCreationService.createContract(input);
         } catch (Exception e) {
             throw AuraExceptions.wrap(e);
