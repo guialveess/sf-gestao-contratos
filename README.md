@@ -23,7 +23,7 @@ Integração real com LLM, chamada diretamente do Apex via Named Credential — 
 | Funcionalidade | O que faz | Onde está |
 |---|---|---|
 | **Análise de Risco de Renovação** | A IA lê os dados do contrato (status, valor, datas, aditivos) e classifica o risco de não-renovação (Baixo/Médio/Alto) com uma recomendação textual. Roda automaticamente quando o contrato muda para "Em Renovação" e também sob demanda, pelo botão "Analisar com IA". | `ContractRiskAnalysisService.cls`, `lwc/contratoAiAssistant` |
-| **Criar Contrato com IA** | O usuário descreve o contrato em linguagem natural ("preciso de um contrato anual de licença Office para a TechNova, R$ 2.500/mês"); a IA identifica o cliente (comparando com a lista real de contas), sugere objeto, valor, tipo e datas — tudo revisável e editável por um humano antes de gravar. | `AIContractCreationController/Service.cls`, `lwc/criarContratoComIA` |
+| **Criar Contrato com IA** | O usuário descreve o contrato em linguagem natural ("preciso de um contrato anual de licença Office para a TechNova, R$ 2.500/mês"); a IA identifica o cliente (comparando com a lista real de contas; se ela devolver só parte do nome, como "olinda", o Apex associa ao cadastro quando há um único candidato), sugere objeto, valor, tipo e datas — tudo revisável e editável por um humano antes de gravar. | `AIContractCreationController/Service.cls`, `lwc/criarContratoComIA` |
 | **Histórico Contratual com rastro de IA** | Toda mudança relevante do contrato (status, valor, data de término) e toda análise de IA gera um registro de auditoria automático, com antes/depois. Eventos gerados pela IA aparecem destacados na timeline com o ícone de robô. | `ServiceContractTriggerHandler.cls`, `lwc/historicoContratualTimeline` |
 | **Segurança por perfil (estilo IAM)** | Um Permission Set restrito ("Assistente") dá acesso completo aos contratos, às duas funcionalidades de IA acima e à assinatura digital, mas **nega explicitamente** leitura de `Prompt_Configuration__c` e `Log_Integracao_IA__c` e qualquer exclusão de registros — validado por teste automatizado, não só escondido na UI. | `ContratAI_Assistente.permissionset-meta.xml`, `AssistantPermissionSetTest.cls` |
 
@@ -66,7 +66,7 @@ Ou seja, a IA ajudou tanto *a construir* o ContratAI quanto *dentro* do ContratA
 
 ## Exemplos de prompts que falharam (e como foram ajustados)
 
-1. **Cliente/valor ausentes só eram parcialmente sinalizados.** Na primeira versão do prompt de "Criar Contrato com IA", pedir um contrato sem informar o cliente fazia a IA preencher o resto normalmente e mencionar a ausência do cliente só de forma solta no texto — o operador só percebia o problema depois de tentar salvar. Ajuste: o prompt passou a exigir que **todas** as informações faltantes sejam listadas juntas em um campo de observação dedicado, exibido como aviso na tela antes de qualquer gravação.
+1. **Cliente/valor ausentes só eram parcialmente sinalizados.** Na primeira versão do prompt de "Criar Contrato com IA", pedir um contrato sem informar o cliente fazia a IA preencher o resto normalmente e mencionar a ausência do cliente só de forma solta no texto — o operador só percebia o problema depois de tentar salvar. Ajuste: o prompt passou a exigir que **todas** as informações faltantes sejam listadas juntas em um campo de observação dedicado, exibido na tela antes de qualquer gravação, com cada pendência numa badge separada (componente `aiSuggestionNotes`).
 2. **Contrato sazonal forçado em Record Type anual.** Ao pedir um "contrato temporário de 3 meses para cobertura de evento", a IA sugeriu Tipo de Contrato "Anual" (único valor que "parecia" mais próximo) e uma data de término de 12 meses, por não ter um Record Type que representasse contratos de curta duração. Ajuste: o prompt passou a instruir a IA a calcular uma data de término realista com base no que foi pedido (não forçar 12 meses) e a sinalizar explicitamente essa limitação do modelo de dados atual na observação exibida ao usuário, em vez de simplesmente inventar um valor. Depois, a limitação foi resolvida na origem: o Contrato de Serviço ganhou o Record Type **Temporário**, para prazos definidos menores que 12 meses, e o prompt passou a usá-lo.
 
 Essa validação foi feita manualmente, comparando a saída da IA com o que um humano preencheria no mesmo cenário, antes de qualquer gravação em definitivo (o fluxo sempre exige revisão humana antes de persistir o registro).
@@ -75,9 +75,12 @@ Essa validação foi feita manualmente, comparando a saída da IA com o que um h
 
 Toda chamada à IA (sucesso ou falha) é logada em `Log_Integracao_IA__c`, com modelo usado, origem (automática/manual), duração e tokens consumidos — dado real coletado durante o desenvolvimento:
 
-- **11 chamadas bem-sucedidas** registradas até o momento
-- **~3.370 tokens em média por chamada** (prompt + resposta)
-- **~19 segundos de duração média** por análise
+| | Modelo gratuito (`nemotron-3.5-lightning:free`) | `gpt-4.1-mini` |
+|---|---|---|
+| Chamadas bem-sucedidas | 24 | 17 |
+| Duração média | 25,0 s | 2,8 s |
+| Tokens médios por chamada | 3.848 | 974 |
+| Tokens de resposta | ~3.200 (raciocínio antes de responder) | ~100 |
 
 Medição real a partir desses logs: com o modelo gratuito da OpenRouter (`nvidia/nemotron-3.5-lightning:free`), a análise de risco levava em média **15,9 s** e a criação de contrato **43,3 s** (chegando a 1min41). Com a OpenAI (`gpt-4.1-mini`), as mesmas operações ficaram entre **1,3 s e 3,6 s** (com um pico isolado de 6,4 s). O `gpt-4o-mini` foi um pouco mais rápido, mas ignorava regras do prompt (prazos e datas pedidos) e copiava o exemplo de observação, então ficamos com o `gpt-4.1-mini`. O modelo gratuito continua disponível pelo campo Provedor de IA, e o objeto já está pronto para medir custo real do modelo pago: bastaria aplicar o preço por token do modelo escolhido sobre o volume de tokens já registrado para estimar o custo mensal em escala de produção, e comparar com o ganho de tempo da equipe comercial ao não precisar analisar cada contrato manualmente.
 
@@ -168,7 +171,7 @@ Depois disso, configure a Named Credential (passo anterior) e importe os dados d
 | `ServiceContractValidationRulesTest` | Regra de validação de datas do contrato |
 | `ContractHistoryControllerTest` | Leitura ordenada do histórico de um contrato |
 
-49 testes, cobertura de ~90% nas classes Apex.
+51 testes, cobertura de 92% nas classes Apex.
 
 Residência em Software & IA — CESAR + Capgemini + Porto Digital, 2026.2.
 
