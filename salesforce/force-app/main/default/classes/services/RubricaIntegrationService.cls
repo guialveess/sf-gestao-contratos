@@ -58,7 +58,7 @@ public with sharing class RubricaIntegrationService {
             String signatureRequestId = (String) signatureRequest.get('id');
             callApi('POST', '/api/solicitacoes/' + signatureRequestId + '/confirmar', null);
             Blob pdf = downloadPdf(signatureRequestId);
-            String verificationUrl = getGatewayEndpoint() + '/api/verificacoes/' + signatureRequestId;
+            String verificationUrl = getGatewayEndpoint() + '/verificar/' + signatureRequestId;
 
             beforeSaving = Database.setSavepoint();
             attachFile(contractId, contract.Name, pdf);
